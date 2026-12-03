@@ -81,6 +81,7 @@ impl Hooks for App {
 
     fn routes(_ctx: &AppContext) -> AppRoutes {
         AppRoutes::with_default_routes() // 在下方注册控制器路由
+            .add_route(controllers::goods::routes())
             .add_route(controllers::customers::routes())
             .add_route(controllers::goods_categories::routes())
             .add_route(controllers::suppliers::routes())
@@ -103,11 +104,12 @@ impl Hooks for App {
     }
     async fn truncate(ctx: &AppContext) -> Result<()> {
         use crate::models::_entities::{
-            brands::Entity as Brand, customers::Entity as Customer,
+            brands::Entity as Brand, customers::Entity as Customer, goods::Entity as Goods,
             goods_categories::Entity as GoodsCategory, suppliers::Entity as Supplier,
             users::Entity as User,
         };
 
+        truncate_table(&ctx.db, Goods).await?;
         truncate_table(&ctx.db, GoodsCategory).await?;
         truncate_table(&ctx.db, Customer).await?;
         truncate_table(&ctx.db, Supplier).await?;

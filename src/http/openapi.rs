@@ -5,7 +5,7 @@ use utoipa::{
     Modify, OpenApi,
 };
 
-use crate::controllers::{auth, brands, customers, goods_categories, suppliers, users};
+use crate::controllers::{auth, brands, customers, goods, goods_categories, suppliers, users};
 
 #[derive(OpenApi)]
 #[openapi(
@@ -21,7 +21,9 @@ use crate::controllers::{auth, brands, customers, goods_categories, suppliers, u
         goods_categories::create, goods_categories::update, goods_categories::set_status,
         goods_categories::remove,
         customers::list, customers::list_options, customers::show, customers::create,
-        customers::update, customers::set_status, customers::remove
+        customers::update, customers::set_status, customers::remove,
+        goods::search, goods::list_options, goods::show, goods::create, goods::update,
+        goods::set_status, goods::remove
     ),
     modifiers(&BearerAuth),
     tags(
@@ -30,7 +32,8 @@ use crate::controllers::{auth, brands, customers, goods_categories, suppliers, u
         (name = brands::OPENAPI_TAG, description = "品牌查询、新增、编辑、启停和删除。"),
         (name = suppliers::OPENAPI_TAG, description = "供应商资料、联系人、启停和删除管理。"),
         (name = goods_categories::OPENAPI_TAG, description = "货物类目树、详情、启停和删除管理。"),
-        (name = customers::OPENAPI_TAG, description = "客户资料、联系人、启停和删除管理。")
+        (name = customers::OPENAPI_TAG, description = "客户资料、联系人、启停和删除管理。"),
+        (name = goods::OPENAPI_TAG, description = "货物档案查询、编辑、启停和删除。")
     )
 )]
 pub struct ApiDoc;

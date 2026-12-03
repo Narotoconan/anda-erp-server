@@ -2,6 +2,7 @@
 
 pub use super::brands::Entity as Brands;
 pub use super::customers::Entity as Customers;
+pub use super::goods::Entity as Goods;
 pub use super::goods_categories::Entity as GoodsCategories;
 pub use super::suppliers::Entity as Suppliers;
 pub use super::users::Entity as Users;

@@ -1,6 +1,7 @@
 pub mod auth;
 pub mod brands;
 pub mod customers;
+pub mod goods;
 pub mod goods_categories;
 pub mod suppliers;
 pub mod users;

@@ -18,6 +18,9 @@ const BRAND_REPOSITORY: &str = "modules/brands/repository.rs";
 const BRAND_MODEL: &str = "models/brands.rs";
 const CUSTOMER_REPOSITORY: &str = "modules/customers/repository.rs";
 const CUSTOMER_MODEL: &str = "models/customers.rs";
+const GOODS_REPOSITORY: &str = "modules/goods/repository.rs";
+const GOODS_QUERIES: &str = "modules/goods/queries.rs";
+const GOODS_MODEL: &str = "models/goods.rs";
 const GOODS_CATEGORY_REPOSITORY: &str = "modules/goods_categories/repository.rs";
 const GOODS_CATEGORY_MODEL: &str = "models/goods_categories.rs";
 const SUPPLIER_REPOSITORY: &str = "modules/suppliers/repository.rs";
@@ -238,7 +241,7 @@ impl Checker<'_> {
             [table, name, ..]
                 if matches!(
                     table.as_str(),
-                    "users" | "brands" | "customers" | "goods_categories" | "suppliers"
+                    "users" | "brands" | "customers" | "goods" | "goods_categories" | "suppliers"
                 ) && matches!(name.as_str(), "Entity" | "ActiveModel" | "Model" | "Column") =>
             {
                 Some(table.as_str())
@@ -247,6 +250,7 @@ impl Checker<'_> {
                 "UserRole" | "UserStatus" => Some("users"),
                 "BrandStatus" => Some("brands"),
                 "CustomerType" | "CustomerStatus" => Some("customers"),
+                "GoodsStatus" => Some("goods"),
                 "GoodsCategoryNodeType" | "GoodsCategoryStatus" => Some("goods_categories"),
                 "SupplierSource" | "SupplierStatus" => Some("suppliers"),
                 _ => None,
@@ -262,14 +266,22 @@ impl Checker<'_> {
                 (USER_REPOSITORY, "users")
                 | (BRAND_REPOSITORY, "brands")
                 | (CUSTOMER_REPOSITORY, "customers")
+                | (GOODS_REPOSITORY, "goods")
                 | (GOODS_CATEGORY_REPOSITORY, "goods_categories")
                 | (SUPPLIER_REPOSITORY, "suppliers") => true,
                 (USER_MODEL, "users")
                 | (BRAND_MODEL, "brands")
                 | (CUSTOMER_MODEL, "customers")
+                | (GOODS_MODEL, "goods")
                 | (GOODS_CATEGORY_MODEL, "goods_categories")
                 | (SUPPLIER_MODEL, "suppliers") => {
                     module == owner && matches!(name, "ActiveModel" | "Model")
+                }
+                (GOODS_QUERIES, "goods" | "brands" | "goods_categories") => {
+                    matches!(
+                        name,
+                        "Entity" | "Column" | "GoodsStatus" | "BrandStatus" | "GoodsCategoryStatus"
+                    )
                 }
                 (APP, _) => {
                     module == owner

@@ -2,6 +2,7 @@ mod association_options;
 mod auth;
 mod brands;
 mod customers;
+mod goods;
 mod goods_categories;
 mod openapi;
 mod suppliers;

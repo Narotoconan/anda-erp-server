@@ -11,6 +11,7 @@ mod m20261126_142915_document_brands;
 mod m20261128_155507_suppliers;
 mod m20261130_165447_goods_categories;
 mod m20261202_151829_customers;
+mod m20261203_173116_goods;
 pub struct Migrator;
 
 #[async_trait::async_trait]
@@ -26,6 +27,7 @@ impl MigratorTrait for Migrator {
             Box::new(m20261128_155507_suppliers::Migration),
             Box::new(m20261130_165447_goods_categories::Migration),
             Box::new(m20261202_151829_customers::Migration),
+            Box::new(m20261203_173116_goods::Migration),
             // inject-above（Loco 生成器会在此行上方注册迁移，请保留此标记。）
         ]
     }

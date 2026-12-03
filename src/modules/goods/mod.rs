@@ -1,0 +1,15 @@
+//! 货物模块拥有货物档案的业务读写。
+
+mod error;
+mod queries;
+mod repository;
+mod service;
+mod types;
+mod validation;
+
+pub use error::GoodsError;
+pub use service::{create, delete, get, list_options, search, set_status, update};
+pub use types::{
+    CreateGoods, GoodsOption, GoodsProfile, GoodsReference, GoodsSearch, GoodsStatus,
+    ReferenceStatus, UpdateGoods,
+};

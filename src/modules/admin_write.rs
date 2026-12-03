@@ -1,4 +1,4 @@
-//! 品牌、供应商和客户的管理员写事务。
+//! 基础档案共用的管理员写事务。
 
 use std::{error::Error, future::Future, pin::Pin};
 

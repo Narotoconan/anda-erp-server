@@ -8,6 +8,7 @@ use sea_orm::{entity::prelude::*, ActiveValue};
 pub(crate) mod _entities;
 mod brands;
 mod customers;
+mod goods;
 mod goods_categories;
 mod suppliers;
 mod users;

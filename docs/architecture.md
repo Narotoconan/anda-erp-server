@@ -20,7 +20,7 @@ Loco 的应用入口和代码生成器使用框架约定的路径。新增控制
 | `src/modules/<业务>/mod.rs` | 向 Crate 内导出用例和调用者需要的类型 |
 | 模块内 `service.rs`、`types.rs`、`error.rs` | 用例、授权、事务边界、业务类型和错误 |
 | 模块内 `repository.rs` | 查询、写入、锁、数据库约束映射 |
-| `src/modules/admin_write.rs` | 品牌、供应商和客户共用的管理员写事务与授权 |
+| `src/modules/admin_write.rs` | 品牌、供应商、客户和货物共用的管理员写事务与授权 |
 | `src/models/` | SeaORM 生成实体、局部行为与保存钩子 |
 | `src/database/` | 通用分页查询、PostgreSQL 搜索转义、数据库错误和测试库连接保护 |
 | `src/shared/` | 与 HTTP、数据库和具体业务无关的共用分页参数及字段校验 |
@@ -82,6 +82,10 @@ Entity 使用具体路径，仅在所属 Repository、Model 及登记的例外�
 | `goods_categories`、`goods_category_node_type` 和 `goods_category_status` | `src/modules/goods_categories/repository.rs` | 类目树查询、持久化、锁和枚举转换 |
 | `goods_categories` 的 `ActiveModel` | `src/models/goods_categories.rs` | 生成 UUIDv7 并维护更新时间 |
 | `goods_categories` 的 `Entity` | `src/app.rs` 的 `App::truncate` | Loco 清表 |
+| `goods` 和 `goods_status` | `src/modules/goods/repository.rs` | 货物持久化、行锁和约束错误映射 |
+| `goods`、`brands`、`goods_categories` 的查询列及状态枚举 | `src/modules/goods/queries.rs` | 货物管理只读联查。仅返回未删除货物，按原 ID 读取关联档案及其展示状态 |
+| `goods` 的 `ActiveModel` | `src/models/goods.rs` | 生成 UUIDv7 并维护更新时间 |
+| `goods` 的 `Entity` | `src/app.rs` 的 `App::truncate` | Loco 清表 |
 
 品牌与供应商模块分别拥有 `brands` 和 `suppliers` 的业务读写。各自的编号由 PostgreSQL 序列分配，
 名称使用按小写值比较、仅涵盖未删除记录的唯一索引。软删除通过 `deleted_at` 标记。
@@ -93,6 +97,10 @@ Entity 使用具体路径，仅在所属 Repository、Model 及登记的例外�
 货物类目模块拥有 `goods_categories` 的业务读写。树结构由 `parent_id` 表示，编码独立生成并在创建后固定。
 货物关联校验与历史统计单位查询由类目模块提供。 [4.6 货物与类目](prd/module-relations.md#46-货物与类目)
 
+货物模块拥有 `goods` 的业务读写。未删除货物按品牌 ID 与货物节点 ID 组合唯一。
+新增或更换引用时通过品牌、类目模块锁定并校验目标。管理查询按原关联 ID 读取资料。
+[3.7 货物管理](prd/goods.md)
+
 迁移和专用测试数据库夹具也可直接访问数据库。报表或复杂跨模块只读联查可集中在专用查询模块，
 按具体文件登记所读表、数据可见范围和例外理由，并返回专用查询结果类型。涉及写入时调用源模块。
 新增例外时同步更新本说明和源码检查名单。
@@ -101,6 +109,15 @@ CI 通过 `syn` 检查生产代码的路径和导入，覆盖分组、别名、�
 生成实体通过具体路径使用，生成的 prelude 和通配导入不能用于访问 Entity。Rust 可见性保护
 Repository 和身份构造。宏生成代码、原生 SQL 的目标表、报表只读约束和实际调用行为经代码审查
 与数据库测试验证。 [架构测试](../tests/architecture.rs)
+
+### 逻辑外键
+
+项目所有数据库表统一使用逻辑外键。关联字段保存目标记录的 ID。迁移不创建物理外键约束或数据库级联操作。
+新增或更换关联时，Service 在保存的同一事务内通过目标所属模块校验记录存在，并检查该业务要求的状态与类型。
+若目标状态变更与关联保存可能并发，按事务与并发约定保证两者的生效顺序。
+
+目标记录的停用、删除及既有引用按对应 PRD 处理。需要历史追溯的记录按约定保留，既有引用继续通过原 ID 读取。
+关联字段的非空、组合唯一等约束继续由数据库保证，查询索引按实际访问方式设计。
 
 ## 会话与特权操作
 
@@ -116,7 +133,7 @@ HTTP 建号使用经过验签的会话，在写事务内复核操作者和可分
 两个入口共用字段校验、密码哈希、写锁、约束错误映射与保存钩子。
 [JWT 实现](../src/authentication/jwt.rs) · [HTTP 会话提取与错误映射](../src/http/session.rs) · [CLI 建号任务](../src/tasks/user_create.rs)
 
-品牌、供应商和客户的写事务复用 `admin_write`。它通过 `validate_session_for_write` 先对操作者账号
+品牌、供应商、客户和货物的写事务复用 `admin_write`。它通过 `validate_session_for_write` 先对操作者账号
 取得共享行锁并校验会话和角色，各档案用例随后锁定需要修改的记录。共享行锁允许同一操作者并发处理不同档案，
 账号撤权与档案写入按取得账号行保护的顺序生效。 [管理员写事务](../src/modules/admin_write.rs)
 

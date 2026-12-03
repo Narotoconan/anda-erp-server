@@ -1,0 +1,41 @@
+use sea_orm::DbErr;
+use thiserror::Error;
+
+use crate::{
+    database::error::DatabaseFailure,
+    modules::{
+        brands::reference::BrandReferenceError, goods_categories::GoodsCategoryError,
+        users::SessionError,
+    },
+    shared::validation::FieldIssue,
+};
+
+#[derive(Debug, Error)]
+pub enum GoodsError {
+    #[error("invalid parameters")]
+    InvalidParameters(Vec<FieldIssue>),
+    #[error(transparent)]
+    Session(#[from] SessionError),
+    #[error("forbidden")]
+    Forbidden,
+    #[error("goods not found")]
+    NotFound,
+    #[error("goods with the same brand and category already exists")]
+    DuplicateCombination,
+    #[error("enabled goods cannot be deleted")]
+    DeleteEnabled,
+    #[error(transparent)]
+    Brand(#[from] BrandReferenceError),
+    #[error(transparent)]
+    Category(#[from] GoodsCategoryError),
+    #[error("goods database operation failed")]
+    Database(#[from] DatabaseFailure),
+}
+
+impl From<DbErr> for GoodsError {
+    fn from(error: DbErr) -> Self {
+        Self::Database(error.into())
+    }
+}
+
+pub(super) type GoodsResult<T> = Result<T, GoodsError>;

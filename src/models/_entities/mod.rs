@@ -4,6 +4,7 @@ pub mod prelude;
 
 pub mod brands;
 pub mod customers;
+pub mod goods;
 pub mod goods_categories;
 pub mod sea_orm_active_enums;
 pub mod suppliers;

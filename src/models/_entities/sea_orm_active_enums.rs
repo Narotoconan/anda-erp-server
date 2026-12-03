@@ -125,3 +125,11 @@ pub enum CustomerType {
     #[sea_orm(string_value = "individual")]
     Individual,
 }
+#[derive(Debug, Clone, PartialEq, Eq, EnumIter, DeriveActiveEnum, Serialize, Deserialize)]
+#[sea_orm(rs_type = "Enum", db_type = "Enum", enum_name = "goods_status")]
+pub enum GoodsStatus {
+    #[sea_orm(string_value = "enabled")]
+    Enabled,
+    #[sea_orm(string_value = "disabled")]
+    Disabled,
+}

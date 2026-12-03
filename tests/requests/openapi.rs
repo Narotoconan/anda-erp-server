@@ -13,6 +13,59 @@ fn resolve_schema<'a>(document: &'a Value, schema: &'a Value) -> &'a Value {
 
 #[tokio::test]
 #[serial]
+async fn documents_goods_routes_and_search_body() {
+    request::<App, _, _>(|server, _| async move {
+        let document = server.get("/api-docs/openapi.json").await.json::<Value>();
+        let paths = &document["paths"];
+        for (method, path, success) in [
+            ("post", "/api/goods/search", "200"),
+            ("get", "/api/goods/options", "200"),
+            ("get", "/api/goods/{id}", "200"),
+            ("post", "/api/goods", "201"),
+            ("patch", "/api/goods/{id}", "200"),
+            ("put", "/api/goods/{id}/status", "200"),
+            ("delete", "/api/goods/{id}", "200"),
+        ] {
+            let operation = &paths[path][method];
+            assert_eq!(operation["security"], json!([{ "bearer_auth": [] }]));
+            assert!(operation["responses"][success].is_object());
+        }
+        let search = &paths["/api/goods/search"]["post"];
+        let query = search["parameters"].as_array().unwrap();
+        assert_eq!(query.len(), 2);
+        for field in ["page", "page_size"] {
+            assert!(query
+                .iter()
+                .any(|parameter| parameter["name"] == field && parameter["in"] == "query"));
+        }
+        let body = resolve_schema(
+            &document,
+            &search["requestBody"]["content"]["application/json"]["schema"],
+        );
+        let properties = body["properties"].as_object().unwrap();
+        assert_eq!(properties.len(), 4);
+        for field in ["brand_ids", "goods_category_ids"] {
+            assert_eq!(properties[field]["items"]["type"], "string");
+            assert_eq!(properties[field]["items"]["format"], "uuid");
+        }
+        for field in ["keyword", "status"] {
+            assert!(properties.contains_key(field));
+        }
+        let status = &paths["/api/goods/{id}/status"]["put"];
+        let schema = resolve_schema(
+            &document,
+            &status["responses"]["200"]["content"]["application/json"]["schema"],
+        );
+        assert_eq!(
+            resolve_schema(&document, &schema["properties"]["data"])["type"],
+            "null"
+        );
+    })
+    .await;
+}
+
+#[tokio::test]
+#[serial]
 async fn documents_customer_routes_filters_and_option_contract() {
     request::<App, _, _>(|server, _| async move {
         let document = server.get("/api-docs/openapi.json").await.json::<Value>();

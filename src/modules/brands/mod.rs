@@ -3,6 +3,7 @@
 #![allow(clippy::redundant_pub_crate)]
 
 mod error;
+pub(crate) mod reference;
 mod repository;
 mod service;
 mod types;

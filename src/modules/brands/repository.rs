@@ -3,8 +3,8 @@
 use std::time::SystemTime;
 
 use sea_orm::{
-    entity::prelude::*, ActiveValue::Set, DatabaseTransaction, IntoActiveModel, PaginatorTrait,
-    QueryOrder, QuerySelect,
+    entity::prelude::*, sea_query::LockType, ActiveValue::Set, DatabaseTransaction,
+    IntoActiveModel, PaginatorTrait, QueryOrder, QuerySelect,
 };
 
 use crate::{
@@ -101,13 +101,18 @@ pub(super) async fn get(db: &impl ConnectionTrait, id: Uuid) -> BrandResult<Bran
 
 // 编辑、启停和删除共用此行锁，状态判断以取锁后读到的记录为准。
 pub(super) async fn lock_live(txn: &DatabaseTransaction, id: Uuid) -> BrandResult<Brand> {
-    live()
-        .filter(Column::Id.eq(id))
-        .lock_exclusive()
-        .one(txn)
+    lock_reference(txn, id, LockType::Update)
         .await?
-        .map(Brand)
         .ok_or(BrandError::NotFound)
+}
+
+pub(super) async fn lock_reference(
+    txn: &DatabaseTransaction,
+    id: Uuid,
+    lock: LockType,
+) -> Result<Option<Brand>, DbErr> {
+    let brand = live().filter(Column::Id.eq(id)).lock(lock).one(txn).await?;
+    Ok(brand.map(Brand))
 }
 
 pub(super) async fn insert(
