@@ -1,0 +1,7 @@
+[alias]
+loco = "run --"
+
+# https://github.com/rust-lang/rust/issues/141626
+# link.exe 的问题修复后，可移除此处的链接器设置。
+[target.x86_64-pc-windows-msvc]
+linker = "rust-lld"

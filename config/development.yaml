@@ -1,0 +1,82 @@
+# Loco 配置文档
+
+# 应用日志配置
+logger:
+  # 是否启用日志。
+  enable: true
+  # 是否启用更易读的调用栈输出（设置 `RUST_BACKTRACE=1`）。
+  pretty_backtrace: true
+  # 日志级别可选 `trace`、`debug`、`info`、`warn` 或 `error`。
+  level: <%= get_env(name="LOG_LEVEL", default="debug") %>
+  # 日志格式可选 `compact`、`pretty` 或 `json`。
+  format: compact
+  # 默认只输出应用和 Loco 框架的日志。取消下方配置的注释，可覆盖默认过滤规则，查看第三方库的日志。
+  # override_filter: trace
+  # 开发日志同时写入启动目录下的 logs，按天轮转。
+  file_appender:
+    enable: true
+    level: <%= get_env(name="LOG_LEVEL", default="debug") %>
+    format: compact
+    rotation: daily
+    dir: logs
+    filename_prefix: anda-erp-api
+    filename_suffix: log
+    max_log_files: 7
+
+# Web 服务配置
+server:
+  # 服务监听的端口。
+  # 同一台机器运行多个 Loco 应用时，默认的 5150 端口可能冲突。
+  # 可通过环境变量 `PORT` 覆盖。例如在 Bash 中运行 `PORT=5151 cargo loco start`。
+  port: <%= get_env(name="PORT", default="5150") %>
+  # 服务绑定的地址，决定在哪个网络接口上监听。
+  binding: <%= get_env(name="BINDING", default="localhost") %>
+  # 应用对外提供服务的地址。
+  host: http://localhost
+  # 此处配置 Loco 内置中间件。支持 `enable` 开关的中间件可设为 `false` 来关闭。
+  # 省略相关配置时，使用框架默认设置。
+  middlewares:
+
+workers:
+  mode: ForegroundBlocking
+
+# 数据库配置
+database:
+  # 数据库连接 URI。
+  uri: <%= get_env(name="DATABASE_URL", default="postgres://loco:loco@localhost:5432/anda-erp-api_development") %>
+  # 启用后会记录执行的 SQL 查询。
+  enable_logging: <%= get_env(name="DB_LOGGING", default="false") %>
+  # 从连接池获取连接时，最多等待多久。
+  connect_timeout: <%= get_env(name="DB_CONNECT_TIMEOUT", default="500") %>
+  # 连接空闲多久后会被关闭。
+  idle_timeout: <%= get_env(name="DB_IDLE_TIMEOUT", default="500") %>
+  # 连接池的最小连接数。
+  min_connections: <%= get_env(name="DB_MIN_CONNECTIONS", default="1") %>
+  # 连接池的最大连接数。允许多个连接，可避免事务或锁占用一个连接时，
+  # 其他查询或任务只能等待，直到达到 `connect_timeout`。
+  max_connections: <%= get_env(name="DB_MAX_CONNECTIONS", default="5") %>
+  # 应用启动时执行尚未应用的数据库迁移。
+  auto_migrate: true
+  # 应用启动时清空数据。仅在允许清空数据的开发或测试环境中启用。
+  dangerously_truncate: false
+  # 应用启动时重建数据库模式（schema），会删除其中的结构和数据。仅在专用的开发或测试数据库中启用。
+  dangerously_recreate: false
+
+# 身份认证配置
+auth:
+  # JWT 认证
+  jwt:
+    # 用于签发和验证令牌的密钥。
+    secret: 0y9AY4YWX0acFd3bDacU
+    # 令牌有效期，单位为秒。
+    expiration: 604800 # 7 天
+    # 指定从哪里读取令牌。省略时从请求头 `Authorization: Bearer <token>` 读取。
+    # 从 Cookie 或查询参数读取时，用包含 `from:` 字段的对象来配置。
+    #
+    # location:
+    #   from: Cookie
+    #   name: auth_token
+    #
+    # `from:` 可选 `Bearer`、`Cookie` 或 `Query`。使用 `Cookie` 或 `Query` 时还要指定 `name:`。
+    # 配置成 YAML 列表时，应用会按顺序尝试，以第一个读取到的令牌为准。
+    # 详见 https://loco.rs/docs/how-to/jwt-locations

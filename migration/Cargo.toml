@@ -1,0 +1,24 @@
+[package]
+name = "migration"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[lib]
+name = "migration"
+path = "src/lib.rs"
+
+[dependencies]
+loco-rs = { workspace = true, features = ["with-db"] }
+uuid.workspace = true
+
+
+[dependencies.sea-orm-migration]
+version = "2.0"
+default-features = false
+features = [
+  # 如需通过命令行运行迁移，至少各启用一个异步运行时（`ASYNC_RUNTIME`）和数据库驱动（`DATABASE_DRIVER`）特性。
+  # 支持的特性见 https://www.sea-ql.org/SeaORM/docs/install-and-config/database-and-async-runtime
+  "runtime-tokio-rustls", # 异步运行时特性
+  "sqlx-postgres",
+]

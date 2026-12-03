@@ -1,0 +1,32 @@
+#![allow(elided_lifetimes_in_paths)]
+#![allow(clippy::wildcard_imports)]
+pub use sea_orm_migration::prelude::*;
+mod m20220101_000001_users;
+mod m20261123_153148_remove_unused_user_auth_fields;
+
+mod m20261124_152156_redesign_users;
+mod m20261124_162935_remove_auth_version_and_document_users;
+mod m20261126_135840_brands;
+mod m20261126_142915_document_brands;
+mod m20261128_155507_suppliers;
+mod m20261130_165447_goods_categories;
+mod m20261202_151829_customers;
+pub struct Migrator;
+
+#[async_trait::async_trait]
+impl MigratorTrait for Migrator {
+    fn migrations() -> Vec<Box<dyn MigrationTrait>> {
+        vec![
+            Box::new(m20220101_000001_users::Migration),
+            Box::new(m20261123_153148_remove_unused_user_auth_fields::Migration),
+            Box::new(m20261124_152156_redesign_users::Migration),
+            Box::new(m20261124_162935_remove_auth_version_and_document_users::Migration),
+            Box::new(m20261126_135840_brands::Migration),
+            Box::new(m20261126_142915_document_brands::Migration),
+            Box::new(m20261128_155507_suppliers::Migration),
+            Box::new(m20261130_165447_goods_categories::Migration),
+            Box::new(m20261202_151829_customers::Migration),
+            // inject-above（Loco 生成器会在此行上方注册迁移，请保留此标记。）
+        ]
+    }
+}

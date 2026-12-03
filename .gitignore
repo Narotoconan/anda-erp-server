@@ -1,0 +1,28 @@
+# Cargo 工作区的构建产物和 rustfmt 备份
+/target/
+*.rs.bk
+
+# 应用的依赖锁定文件随项目提交
+!/Cargo.lock
+
+# Loco 本地配置
+/config/local.yaml
+/config/*.local.yaml
+
+# 本地环境变量文件，保留可提交的示例
+/.env
+/.env.*
+!/.env.example
+!/.env.*.example
+
+# 应用运行日志
+/logs/
+
+# JetBrains IDE 设置和本机 Codex MCP 配置
+/.idea/
+/.codex/config.toml
+
+# 操作系统生成的文件
+.DS_Store
+Thumbs.db
+Desktop.ini

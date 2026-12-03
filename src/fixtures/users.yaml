@@ -1,0 +1,17 @@
+---
+- id: 018bc387-2895-75d0-9d7f-d0af1d793000
+  password_hash: "$argon2id$v=19$m=19456,t=2,p=1$ETQBx4rTgNAZhSaeYZKOZg$eYTdH26CRT6nUJtacLDEboP0li6xUwUF/q5nSlQ8uuc"
+  username: user1
+  nickname: user1
+  role: user
+  status: enabled
+  created_at: "2023-11-12T12:34:56.789Z"
+  updated_at: "2023-11-12T12:34:56.789Z"
+- id: 018bc387-2895-75d0-9d7f-d0af1d793001
+  password_hash: "$argon2id$v=19$m=19456,t=2,p=1$ETQBx4rTgNAZhSaeYZKOZg$eYTdH26CRT6nUJtacLDEboP0li6xUwUF/q5nSlQ8uuc"
+  username: user2
+  nickname: user2
+  role: user
+  status: enabled
+  created_at: "2023-11-12T12:34:56.789Z"
+  updated_at: "2023-11-12T12:34:56.789Z"

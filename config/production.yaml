@@ -1,0 +1,71 @@
+# Loco 配置文档
+#
+# 生产环境必须显式提供数据库连接地址、JWT 密钥和应用对外地址。
+# `get_env(name="X")` 未给出 `default` 时，未设置 `X` 会导致启动失败，
+# 以免误用开发密钥或连到本机数据库。
+#
+# 必须设置 `DATABASE_URL`、`JWT_SECRET` 和 `HOST`。
+
+# 应用日志配置
+logger:
+  # 是否启用日志。
+  enable: true
+  # 是否启用更易读的调用栈输出（设置 `RUST_BACKTRACE=1`）。
+  # 生产环境默认关闭，因为输出调用栈会增加开销，也会把源码路径写入日志。
+  pretty_backtrace: false
+  # 日志级别可选 `trace`、`debug`、`info`、`warn` 或 `error`。
+  level: <%= get_env(name="LOG_LEVEL", default="info") %>
+  # 日志格式可选 `compact`、`pretty` 或 `json`。
+  # `json` 便于日志采集系统解析。
+  format: json
+  # 默认只输出应用和 Loco 框架的日志。取消下方配置的注释，可覆盖默认过滤规则，查看第三方库的日志。
+  # override_filter: trace
+
+# Web 服务配置
+server:
+  # 服务监听的端口。
+  port: <%= get_env(name="PORT", default="5150") %>
+  # 服务绑定的地址，决定在哪个网络接口上监听。
+  # 容器或虚拟机内，可绑定 `0.0.0.0` 以接受外部连接。
+  # 绑定 `localhost` 时，只有容器或虚拟机内部能访问服务。
+  binding: <%= get_env(name="BINDING", default="0.0.0.0") %>
+  # 应用对外提供服务的地址。
+  host: <%= get_env(name="HOST") %>
+  # 此处配置 Loco 内置中间件。支持 `enable` 开关的中间件可设为 `false` 来关闭。
+  # 省略相关配置时，使用框架默认设置。
+  middlewares:
+
+workers:
+  mode: ForegroundBlocking
+
+# 数据库配置
+database:
+  # 生产数据库的连接 URI，必须显式设置。
+  uri: <%= get_env(name="DATABASE_URL") %>
+  # 启用后会记录执行的 SQL 查询。
+  enable_logging: <%= get_env(name="DB_LOGGING", default="false") %>
+  # 从连接池获取连接时，最多等待多久。
+  connect_timeout: <%= get_env(name="DB_CONNECT_TIMEOUT", default="500") %>
+  # 连接空闲多久后会被关闭。
+  idle_timeout: <%= get_env(name="DB_IDLE_TIMEOUT", default="500") %>
+  # 连接池的最小连接数。
+  min_connections: <%= get_env(name="DB_MIN_CONNECTIONS", default="1") %>
+  # 连接池的最大连接数。池内只有一个连接时，并发请求访问数据库必须排队。
+  max_connections: <%= get_env(name="DB_MAX_CONNECTIONS", default="10") %>
+  # 应用启动时执行尚未应用的数据库迁移，适合单实例部署。
+  # 多实例部署或把迁移作为独立发布步骤时，请关闭此项，避免多个实例同时迁移同一数据库。
+  auto_migrate: <%= get_env(name="DB_AUTO_MIGRATE", default="true") %>
+  # 应用启动时清空数据。仅在允许清空数据的开发或测试环境中启用。
+  dangerously_truncate: false
+  # 应用启动时重建数据库模式（schema），会删除其中的结构和数据。仅在专用的开发或测试数据库中启用。
+  dangerously_recreate: false
+
+# 身份认证配置
+auth:
+  # JWT 认证
+  jwt:
+    # 用于签发和验证令牌的密钥，必须显式设置。
+    # 密钥一旦随代码提交而泄露，拿到密钥的人就能伪造令牌。
+    secret: <%= get_env(name="JWT_SECRET") %>
+    # 令牌有效期，单位为秒。
+    expiration: 604800 # 7 天
