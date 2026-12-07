@@ -266,17 +266,17 @@ async fn documents_brand_routes_and_business_conflicts() {
             );
         }
 
-        for (path, method, code) in [
-            ("/api/brands", "post", 40902),
-            ("/api/brands/{id}", "patch", 40902),
-            ("/api/brands/{id}", "delete", 40903),
-        ] {
+        for (path, method) in [("/api/brands", "post"), ("/api/brands/{id}", "patch")] {
             let conflict = &paths[path][method]["responses"]["409"];
-            assert_eq!(
-                conflict["content"]["application/json"]["example"]["code"],
-                code
-            );
+            let examples = &conflict["content"]["application/json"]["examples"];
+            assert_eq!(examples["duplicate_name"]["value"]["code"], 40902);
+            assert_eq!(examples["duplicate_company_name"]["value"]["code"], 40920);
         }
+        let deletion = &paths["/api/brands/{id}"]["delete"]["responses"]["409"];
+        assert_eq!(
+            deletion["content"]["application/json"]["example"]["code"],
+            40903
+        );
         assert!(
             paths["/api/brands"]["post"]["responses"]["201"]["headers"]["Location"].is_object()
         );
@@ -288,6 +288,11 @@ async fn documents_brand_routes_and_business_conflicts() {
         let patch = &schemas["UpdateBrandParams"];
         assert!(patch["required"].is_null());
         assert_eq!(patch["properties"]["name"]["type"], "string");
+        assert_eq!(
+            patch["properties"]["company_name"]["type"],
+            json!(["string", "null"])
+        );
+        assert_eq!(patch["properties"]["company_name"]["maxLength"], 100);
         assert_eq!(
             patch["properties"]["remark"]["type"],
             json!(["string", "null"])

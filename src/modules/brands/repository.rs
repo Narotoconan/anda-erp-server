@@ -37,6 +37,7 @@ impl From<Brand> for BrandProfile {
         Self {
             id: brand.id,
             name: brand.name,
+            company_name: brand.company_name,
             code: brand.code,
             status: brand.status.into(),
             remark: brand.remark,
@@ -61,7 +62,8 @@ pub(super) async fn list(
         let pattern = postgres_substring_pattern(keyword.trim(), "keyword")
             .map_err(|issue| BrandError::InvalidParameters(vec![issue]))?;
         query = query.filter(Expr::cust_with_values(
-            "(name ILIKE $1 ESCAPE '!' OR code ILIKE $1 ESCAPE '!' OR remark ILIKE $1 ESCAPE '!')",
+            "(name ILIKE $1 ESCAPE '!' OR company_name ILIKE $1 ESCAPE '!'
+              OR code ILIKE $1 ESCAPE '!' OR remark ILIKE $1 ESCAPE '!')",
             [pattern],
         ));
     }
@@ -121,6 +123,7 @@ pub(super) async fn insert(
 ) -> BrandResult<BrandProfile> {
     let brand = ActiveModel {
         name: Set(input.name),
+        company_name: Set(input.company_name),
         remark: Set(input.remark),
         ..Default::default()
     }
@@ -136,13 +139,19 @@ pub(super) async fn update(
     input: UpdateBrand,
 ) -> BrandResult<BrandProfile> {
     let name = input.name.filter(|name| name != &brand.name);
+    let company_name = input
+        .company_name
+        .filter(|name| name != &brand.company_name);
     let remark = input.remark.filter(|remark| remark != &brand.remark);
-    if name.is_none() && remark.is_none() {
+    if name.is_none() && company_name.is_none() && remark.is_none() {
         return Ok(Brand(brand).into());
     }
     let mut active = brand.into_active_model();
     if let Some(name) = name {
         active.name = Set(name);
+    }
+    if let Some(company_name) = company_name {
+        active.company_name = Set(company_name);
     }
     if let Some(remark) = remark {
         active.remark = Set(remark);
@@ -169,10 +178,12 @@ pub(super) async fn soft_delete(txn: &DatabaseTransaction, Brand(brand): Brand) 
     Ok(())
 }
 
-// 由未删除名称的唯一索引裁决并发重名，按索引名识别业务冲突。
+// 由唯一索引裁决并发重名，按索引名识别品牌名称和企业名称的冲突。
 fn write_error(error: DbErr) -> BrandError {
     if violates_unique_key(&error, "brands_live_name_key") {
         BrandError::DuplicateName
+    } else if violates_unique_key(&error, "brands_live_company_name_key") {
+        BrandError::DuplicateCompanyName
     } else {
         error.into()
     }

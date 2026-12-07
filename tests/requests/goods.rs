@@ -399,7 +399,8 @@ async fn preserves_original_associations_and_rolls_back_conflicting_edits() {
         let branch = root(&server, &admin).await;
         let node = leaf(&server, &admin, &branch, "手提式灭火器").await;
         let other = leaf(&server, &admin, &branch, "推车式灭火器").await;
-        let original = brand(&server, &admin, "甲牌").await;
+        let old_brand_name = "测试消防器材有限公司";
+        let original = brand(&server, &admin, old_brand_name).await;
         let goods = create(&server, &admin, GOODS, &combination(&original, &node)).await;
         let occupied = create(&server, &admin, GOODS, &combination(&original, &other)).await;
         set_status(&server, &admin, GOODS, &occupied, "disabled").await;
@@ -409,6 +410,12 @@ async fn preserves_original_associations_and_rolls_back_conflicting_edits() {
             server.patch(&path).authorization_bearer(&admin)
                 .json(&json!({"goods_category_id":id(&other),"remark":"随冲突回滚"})).await, 409, 40914
         );
+        assert_eq!(stored(&ctx.db, &goods).await, before);
+        server.patch(&uri(BRANDS, &original)).authorization_bearer(&admin)
+            .json(&json!({"name":"淮海","company_name":old_brand_name})).await.assert_status_ok();
+        let renamed = detail(&server, &admin, &goods).await;
+        assert_eq!(renamed["name"], "淮海 · 手提式灭火器");
+        assert_eq!(renamed["brand"]["id"], id(&original));
         assert_eq!(stored(&ctx.db, &goods).await, before);
         for (payload, status, code) in [
             (combination(&original, &branch), 409, 40918),
@@ -428,12 +435,12 @@ async fn preserves_original_associations_and_rolls_back_conflicting_edits() {
         assert_api_error!(server.post(GOODS).authorization_bearer(&admin).json(&combination(&original, &other)).await, 409, 40916);
         server.delete(&uri(BRANDS, &original)).authorization_bearer(&admin).await.assert_status_ok();
         let new_node = leaf(&server, &admin, &branch, "改名后的灭火器").await;
-        let new_brand = brand(&server, &admin, "甲牌").await;
+        let new_brand = brand(&server, &admin, "淮海").await;
         assert_ne!(id(&node), id(&new_node));
         assert_ne!(id(&original), id(&new_brand));
 
         let read_back = detail(&server, &admin, &goods).await;
-        assert_eq!(read_back["name"], "甲牌 · 改名后的灭火器");
+        assert_eq!(read_back["name"], "淮海 · 改名后的灭火器");
         assert_eq!(read_back["stat_unit"], "箱");
         assert_eq!(read_back["brand"]["id"], id(&original));
         assert_eq!(read_back["brand"]["status"], "deleted");

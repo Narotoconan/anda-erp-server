@@ -12,11 +12,15 @@ pub enum BrandStatus {
 
 pub struct CreateBrand {
     pub name: String,
+    pub company_name: Option<String>,
     pub remark: Option<String>,
 }
 
 pub struct UpdateBrand {
     pub name: Option<String>,
+    /// 外层 `None` 表示保留企业名称，`Some(None)` 表示清空企业名称。
+    #[allow(clippy::option_option)]
+    pub company_name: Option<Option<String>>,
     /// 外层 `None` 表示保留备注，`Some(None)` 表示清空备注。
     #[allow(clippy::option_option)]
     pub remark: Option<Option<String>>,
@@ -30,6 +34,7 @@ pub struct BrandSearch {
 pub struct BrandProfile {
     pub id: Uuid,
     pub name: String,
+    pub company_name: Option<String>,
     pub code: String,
     pub status: BrandStatus,
     pub remark: Option<String>,

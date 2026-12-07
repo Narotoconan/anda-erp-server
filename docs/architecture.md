@@ -88,7 +88,8 @@ Entity 使用具体路径，仅在所属 Repository、Model 及登记的例外�
 | `goods` 的 `Entity` | `src/app.rs` 的 `App::truncate` | Loco 清表 |
 
 品牌与供应商模块分别拥有 `brands` 和 `suppliers` 的业务读写。各自的编号由 PostgreSQL 序列分配，
-名称使用按小写值比较、仅涵盖未删除记录的唯一索引。软删除通过 `deleted_at` 标记。
+名称使用按小写值比较、仅涵盖未删除记录的唯一索引。品牌企业名称有独立的同类索引，只涵盖已填写的记录。
+软删除通过 `deleted_at` 标记。
 接入货物和采购模块时，按 PRD 核对关联校验、既有引用和单据快照的规则。 [4 跨模块关联](prd/module-relations.md)
 
 客户模块拥有 `customers` 的业务读写。数据库为客户分配独立序列编码，只对未删除的单位客户

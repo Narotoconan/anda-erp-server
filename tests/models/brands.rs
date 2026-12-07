@@ -50,14 +50,14 @@ async fn brand_migrations_roll_back_expand_codes_and_document_existing_rows() {
         assert_eq!(row.try_get::<String>("", "status").unwrap(), "enabled");
     }
 
-    // 注释迁移要能应用到已建表且已存有品牌的数据库。
+    // 注释迁移和新增可选字段要能应用到已建表且已有品牌的数据库。
     Migrator::up(db, None).await.unwrap();
     let metadata = db
         .query_one_raw(Statement::from_string(
             DbBackend::Postgres,
             "SELECT obj_description('brands'::regclass, 'pg_class') AS table_comment,
                     count(col_description(attrelid, attnum)) AS documented_columns,
-                    (SELECT count(*) FROM brands) AS preserved_brands
+                    (SELECT count(*) FROM brands WHERE company_name IS NULL) AS preserved_brands
              FROM pg_attribute
              WHERE attrelid = 'brands'::regclass AND attnum > 0 AND NOT attisdropped",
         ))
@@ -70,7 +70,7 @@ async fn brand_migrations_roll_back_expand_codes_and_document_existing_rows() {
     );
     assert_eq!(
         metadata.try_get::<i64>("", "documented_columns").unwrap(),
-        8
+        9
     );
     assert_eq!(metadata.try_get::<i64>("", "preserved_brands").unwrap(), 2);
 }

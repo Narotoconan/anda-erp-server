@@ -54,8 +54,9 @@ async fn manages_brands_and_reuses_only_deleted_names() {
         let status_path = format!("{path}/status");
         first.assert_header(header::LOCATION, &path);
         assert_eq!(id.get_version_num(), 7);
-        assert_eq!(first_data.as_object().unwrap().len(), 7);
+        assert_eq!(first_data.as_object().unwrap().len(), 8);
         assert_eq!(first_data["name"], "Acme洪湖");
+        assert_eq!(first_data["company_name"], Value::Null);
         assert_eq!(first_data["code"], "B00001");
         assert_eq!(first_data["status"], "enabled");
         assert_eq!(first_data["remark"], "批次%_!");
@@ -287,6 +288,10 @@ async fn validates_brand_fields_and_preserves_omitted_patch_fields() {
                 json!({"name": "淮海", "remark": "字".repeat(256)}),
                 "remark 长度最多为 255 个字符",
             ),
+            (
+                json!({"name": "淮海", "company_name": "字".repeat(101)}),
+                "company_name 长度最多为 100 个字符",
+            ),
             (json!({"name": "淮海\0"}), "name 不能包含空字符"),
             (
                 json!({"name": "淮海", "code": "B12345"}),
@@ -309,20 +314,23 @@ async fn validates_brand_fields_and_preserves_omitted_patch_fields() {
             assert_api_error!(response, 400, 40002);
         }
         let original_name = "名".repeat(50);
+        let company_name = "企".repeat(100);
         let original_remark = "字".repeat(255);
         let response = server
             .post("/api/brands")
             .authorization_bearer(&token)
-            .json(&json!({"name": original_name, "remark": original_remark}))
+            .json(&json!({"name": original_name, "company_name": format!("　{company_name} "), "remark": original_remark}))
             .await;
         assert_eq!(response.status_code(), 201);
         let first = response.json::<Value>()["data"].clone();
+        assert_eq!(first["company_name"], company_name);
         let path = format!("/api/brands/{}", first["id"].as_str().unwrap());
 
         for (body, message) in [
-            (json!({}), "请求体 须至少提供 name 或 remark"),
+            (json!({}), "请求体 须至少提供 name、company_name 或 remark 中的一项"),
             (json!({"name": null}), "name 不能为 null"),
             (json!({"status": "disabled"}), "请求体 包含未知字段"),
+            (json!({"company_name": 10}), "company_name 值或格式有误"),
         ] {
             let response = server
                 .patch(&path)
@@ -339,14 +347,110 @@ async fn validates_brand_fields_and_preserves_omitted_patch_fields() {
             .await;
         renamed.assert_status_ok();
         assert_eq!(renamed.json::<Value>()["data"]["remark"], original_remark);
+        assert_eq!(renamed.json::<Value>()["data"]["company_name"], company_name);
+
+        let company = "测试消防器材有限公司";
+        let changed = server.patch(&path).authorization_bearer(&token)
+            .json(&json!({"company_name": format!("　{company} ")})).await;
+        changed.assert_status_ok();
+        let changed = changed.json::<Value>()["data"].clone();
+        assert_eq!(changed["company_name"], company);
+        let detail = server.get(&path).authorization_bearer(&token).await;
+        detail.assert_status_ok();
+        assert_eq!(detail.json::<Value>()["data"], changed);
+        let keyword: String = url::form_urlencoded::byte_serialize("消防器材".as_bytes()).collect();
+        let list = server.get(&format!("/api/brands?keyword={keyword}")).authorization_bearer(&token).await;
+        list.assert_status_ok();
+        assert_eq!(list.json::<Value>()["data"]["items"], json!([changed]));
+
         let cleared = server
             .patch(&path)
             .authorization_bearer(&token)
-            .json(&json!({"remark": "　 "}))
+            .json(&json!({"remark": "　 ", "company_name": null}))
             .await;
         cleared.assert_status_ok();
         assert_eq!(cleared.json::<Value>()["data"]["name"], "淮海");
         assert_eq!(cleared.json::<Value>()["data"]["remark"], Value::Null);
+        assert_eq!(cleared.json::<Value>()["data"]["company_name"], Value::Null);
+    })
+    .await;
+}
+
+#[tokio::test]
+#[serial]
+async fn keeps_company_names_unique_among_undeleted_brands() {
+    request::<App, _, _>(|server, ctx| async move {
+        insert_user(&ctx, "brand-admin", "admin").await;
+        let token = login!(server, "brand-admin", PASSWORD);
+        let (a, b) = tokio::join!(
+            server
+                .post("/api/brands")
+                .authorization_bearer(&token)
+                .json(&json!({"name": "甲牌", "company_name": "Acme 消防"})),
+            server
+                .post("/api/brands")
+                .authorization_bearer(&token)
+                .json(&json!({"name": "乙牌", "company_name": "　ACME 消防 "})),
+        );
+        let (created, duplicate) = if a.status_code().is_success() {
+            (a, b)
+        } else {
+            (b, a)
+        };
+        assert_eq!(created.status_code(), 201, "{}", created.text());
+        assert_api_error!(duplicate, 409, 40920);
+        assert_eq!(duplicate.json::<Value>()["message"], "品牌企业名称已存在");
+        let created = created.json::<Value>();
+        let owner_path = format!("/api/brands/{}", created["data"]["id"].as_str().unwrap());
+        server
+            .put(&format!("{owner_path}/status"))
+            .authorization_bearer(&token)
+            .json(&json!({"status": "disabled"}))
+            .await
+            .assert_status_ok();
+
+        let target = server
+            .post("/api/brands")
+            .authorization_bearer(&token)
+            .json(&json!({"name": "丙牌", "company_name": "　"}))
+            .await;
+        assert_eq!(target.status_code(), 201);
+        let target = target.json::<Value>();
+        assert_eq!(target["data"]["company_name"], Value::Null);
+        let target_path = format!("/api/brands/{}", target["data"]["id"].as_str().unwrap());
+        let company_name = json!({"company_name": "Acme 消防"});
+        let duplicate = server
+            .patch(&target_path)
+            .authorization_bearer(&token)
+            .json(&company_name)
+            .await;
+        assert_api_error!(duplicate, 409, 40920);
+
+        server
+            .delete(&owner_path)
+            .authorization_bearer(&token)
+            .await
+            .assert_status_ok();
+        let reused = server
+            .patch(&target_path)
+            .authorization_bearer(&token)
+            .json(&company_name)
+            .await;
+        reused.assert_status_ok();
+        assert_eq!(reused.json::<Value>()["data"]["company_name"], "Acme 消防");
+
+        server
+            .patch(&target_path)
+            .authorization_bearer(&token)
+            .json(&json!({"company_name": null}))
+            .await
+            .assert_status_ok();
+        let recreated = server
+            .post("/api/brands")
+            .authorization_bearer(&token)
+            .json(&json!({"name": "丁牌", "company_name": "Acme 消防"}))
+            .await;
+        assert_eq!(recreated.status_code(), 201);
     })
     .await;
 }

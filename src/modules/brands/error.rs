@@ -17,6 +17,8 @@ pub enum BrandError {
     NotFound,
     #[error("brand name already exists")]
     DuplicateName,
+    #[error("brand company name already exists")]
+    DuplicateCompanyName,
     #[error("enabled brands cannot be deleted")]
     DeleteEnabled,
     #[error("brand database operation failed")]

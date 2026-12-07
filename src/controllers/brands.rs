@@ -110,8 +110,10 @@ pub async fn show(
         (status = 400, description = "请求参数无效", body = ApiResponse<NoData>),
         (status = 401, description = "请登录或重新登录", body = ApiResponse<NoData>),
         (status = 403, description = "无权新增品牌", body = ApiResponse<NoData>),
-        (status = 409, description = "品牌名称已存在", body = ApiResponse<NoData>,
-            example = json!(ApiError::DuplicateBrandName.body()))
+        (status = 409, description = "品牌名称或品牌企业名称已存在", body = ApiResponse<NoData>, examples(
+            ("duplicate_name" = (summary = "品牌名称已存在", value = json!(ApiError::DuplicateBrandName.body()))),
+            ("duplicate_company_name" = (summary = "品牌企业名称已存在", value = json!(ApiError::DuplicateBrandCompanyName.body())))
+        ))
     )
 )]
 #[debug_handler]
@@ -120,7 +122,8 @@ pub async fn create(
     State(ctx): State<AppContext>,
     params: Result<Json<CreateBrandParams>>,
 ) -> Result<impl IntoResponse, ApiError> {
-    let Json(params) = params.map_err(|error| json_error(error, &["name", "remark"]))?;
+    let Json(params) =
+        params.map_err(|error| json_error(error, &["name", "company_name", "remark"]))?;
     let brand = brands::create(&ctx.db, session, params.into()).await?;
     let location = format!("/api/brands/{}", brand.id);
     Ok((
@@ -132,7 +135,7 @@ pub async fn create(
 
 #[utoipa::path(
     patch, path = "/api/brands/{id}", tag = OPENAPI_TAG, summary = "编辑品牌",
-    description = "至少提供品牌名称和备注中的一项。备注可传 null 清空。",
+    description = "至少提供品牌名称、品牌企业名称或备注中的一项。品牌企业名称和备注可传 null 清空。",
     security(("bearer_auth" = [])),
     params(("id" = String, Path, format = "uuid", description = "品牌 ID")),
     request_body = UpdateBrandParams,
@@ -142,8 +145,10 @@ pub async fn create(
         (status = 401, description = "请登录或重新登录", body = ApiResponse<NoData>),
         (status = 403, description = "无权编辑品牌", body = ApiResponse<NoData>),
         (status = 404, description = "品牌不存在或已删除", body = ApiResponse<NoData>),
-        (status = 409, description = "品牌名称已存在", body = ApiResponse<NoData>,
-            example = json!(ApiError::DuplicateBrandName.body()))
+        (status = 409, description = "品牌名称或品牌企业名称已存在", body = ApiResponse<NoData>, examples(
+            ("duplicate_name" = (summary = "品牌名称已存在", value = json!(ApiError::DuplicateBrandName.body()))),
+            ("duplicate_company_name" = (summary = "品牌企业名称已存在", value = json!(ApiError::DuplicateBrandCompanyName.body())))
+        ))
     )
 )]
 #[debug_handler]
@@ -153,7 +158,8 @@ pub async fn update(
     path: Result<Path<Uuid>, PathRejection>,
     params: Result<Json<UpdateBrandParams>>,
 ) -> Result<Json<ApiResponse<BrandResponse>>, ApiError> {
-    let Json(params) = params.map_err(|error| json_error(error, &["name", "remark"]))?;
+    let Json(params) =
+        params.map_err(|error| json_error(error, &["name", "company_name", "remark"]))?;
     let brand = brands::update(&ctx.db, session, uuid_path(path)?, params.into()).await?;
     Ok(Json(ApiResponse::success("更新成功", brand.into())))
 }
