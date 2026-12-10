@@ -10,6 +10,7 @@ mod brands;
 mod customers;
 mod goods;
 mod goods_categories;
+mod skus;
 mod suppliers;
 mod users;
 

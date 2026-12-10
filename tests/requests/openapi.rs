@@ -13,6 +13,85 @@ fn resolve_schema<'a>(document: &'a Value, schema: &'a Value) -> &'a Value {
 
 #[tokio::test]
 #[serial]
+async fn documents_sku_routes_filters_and_creation_contract() {
+    request::<App, _, _>(|server, _| async move {
+        let document = server.get("/api-docs/openapi.json").await.json::<Value>();
+        let paths = &document["paths"];
+        for (method, path, success) in [
+            ("get", "/api/goods/{id}/skus", "200"),
+            ("get", "/api/skus", "200"),
+            ("post", "/api/skus", "201"),
+            ("get", "/api/skus/{id}", "200"),
+            ("patch", "/api/skus/{id}", "200"),
+            ("put", "/api/skus/{id}/status", "200"),
+            ("delete", "/api/skus/{id}", "200"),
+        ] {
+            let operation = &paths[path][method];
+            assert_eq!(operation["security"], json!([{ "bearer_auth": [] }]));
+            assert!(operation["responses"][success].is_object());
+        }
+        let parameters = paths["/api/skus"]["get"]["parameters"].as_array().unwrap();
+        assert_eq!(parameters.len(), 6);
+        for field in [
+            "goods_id",
+            "status",
+            "keyword",
+            "available_for_new_reference",
+            "page",
+            "page_size",
+        ] {
+            assert!(parameters
+                .iter()
+                .any(|parameter| parameter["name"] == field && parameter["in"] == "query"));
+        }
+        let create = &paths["/api/skus"]["post"];
+        let body = resolve_schema(
+            &document,
+            &create["requestBody"]["content"]["application/json"]["schema"],
+        );
+        assert_eq!(
+            body["required"],
+            json!([
+                "goods_id",
+                "expected_brand_id",
+                "expected_goods_category_id",
+                "name"
+            ])
+        );
+        for field in [
+            "goods_id",
+            "expected_brand_id",
+            "expected_goods_category_id",
+        ] {
+            assert_eq!(body["properties"][field]["format"], "uuid");
+        }
+        assert!(create["responses"]["201"]["headers"]["Location"].is_object());
+        let properties = &document["components"]["schemas"]["SkuListItem"]["properties"];
+        assert_eq!(properties["available_for_new_reference"]["type"], "boolean");
+        assert!(properties.get("stat_unit").is_some());
+        assert!(properties.get("unit").is_none());
+
+        let archive_list = &paths["/api/goods/{id}/skus"]["get"];
+        let parameters = archive_list["parameters"].as_array().unwrap();
+        assert_eq!(parameters.len(), 1);
+        assert_eq!(parameters[0]["name"], "id");
+        assert_eq!(parameters[0]["in"], "path");
+        let response = resolve_schema(
+            &document,
+            &archive_list["responses"]["200"]["content"]["application/json"]["schema"],
+        );
+        let data = resolve_schema(&document, &response["properties"]["data"]);
+        assert_eq!(data["type"], "array");
+        assert_eq!(
+            resolve_schema(&document, &data["items"])["properties"],
+            *properties
+        );
+    })
+    .await;
+}
+
+#[tokio::test]
+#[serial]
 async fn documents_goods_routes_and_search_body() {
     request::<App, _, _>(|server, _| async move {
         let document = server.get("/api-docs/openapi.json").await.json::<Value>();
@@ -152,6 +231,24 @@ async fn documents_all_goods_category_routes_and_tree_schemas() {
             .as_array()
             .unwrap()
             .contains(&json!("null")));
+
+        for name in [
+            "CreateGoodsCategoryParams",
+            "UpdateGoodsCategoryParams",
+            "GoodsCategoryResponse",
+        ] {
+            let defaults = &schemas[name]["properties"]["default_skus"];
+            assert_eq!(defaults["type"], "array");
+            let item = resolve_schema(&document, &defaults["items"]);
+            assert_eq!(item["required"], json!(["name"]));
+            assert_eq!(item["properties"]["name"]["maxLength"], 50);
+            assert_eq!(item["properties"]["model"]["maxLength"], 50);
+        }
+        assert!(!parent["required"]
+            .as_array()
+            .unwrap()
+            .contains(&json!("default_skus")));
+        assert!(schemas["UpdateGoodsCategoryParams"]["required"].is_null());
 
         for (path, schema, fields) in [
             ("/api/goods-categories", "GoodsCategoryTreeResponse", 6),

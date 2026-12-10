@@ -38,6 +38,7 @@ pub async fn lock_enabled(
 mod tests {
     use loco_rs::testing::prelude::boot_test;
     use sea_orm::TransactionTrait;
+    use serial_test::serial;
 
     use crate::app::App;
 
@@ -48,6 +49,7 @@ mod tests {
     };
 
     #[tokio::test]
+    #[serial]
     async fn reads_the_current_unit_from_the_original_reference_after_soft_deletion() {
         let boot = boot_test::<App>().await.unwrap();
         let db = &boot.app_context.db;
@@ -60,6 +62,7 @@ mod tests {
                 parent_id: None,
                 sort_order: None,
                 stat_unit: None,
+                default_skus: Vec::new(),
             },
             None,
         )
@@ -71,6 +74,7 @@ mod tests {
             parent_id: Some(parent.id),
             sort_order: None,
             stat_unit: Some(unit.to_owned()),
+            default_skus: Vec::new(),
         };
         let original = repository::insert(&txn, goods_input("具"), Some(&parent.code))
             .await
@@ -95,6 +99,7 @@ mod tests {
                 name: None,
                 sort_order: None,
                 stat_unit: Some(Some("箱".to_owned())),
+                default_skus: None,
             },
         )
         .await

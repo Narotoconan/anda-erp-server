@@ -21,6 +21,9 @@ use super::{
     types::{GoodsOption, GoodsProfile, GoodsReference, GoodsSearch, ReferenceStatus},
 };
 
+pub(in crate::modules) const DISPLAY_NAME_SQL: &str =
+    "brands.name || ' · ' || goods_categories.name";
+
 #[derive(FromQueryResult)]
 struct GoodsRow {
     id: Uuid,
@@ -88,10 +91,7 @@ fn records() -> Select<Entity> {
     Entity::find()
         .select_only()
         .columns([Column::Id, Column::Code])
-        .expr_as(
-            Expr::cust("brands.name || ' · ' || goods_categories.name"),
-            "name",
-        )
+        .expr_as(Expr::cust(DISPLAY_NAME_SQL), "name")
         .filter(Column::DeletedAt.is_null())
         .join(
             JoinType::InnerJoin,

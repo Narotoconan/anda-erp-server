@@ -14,7 +14,7 @@ use crate::{
         goods_categories::{
             CreateGoodsCategoryParams, GoodsCategoryFilters, GoodsCategoryOptionResponse,
             GoodsCategoryResponse, GoodsCategoryTreeResponse, SetGoodsCategoryStatusParams,
-            UpdateGoodsCategoryParams,
+            UpdateGoodsCategoryParams, CATEGORY_FIELDS,
         },
         parameters::{json_error, query_error, uuid_path},
         response::{ApiError, ApiResponse, NoData},
@@ -94,7 +94,7 @@ pub async fn show(
 
 #[utoipa::path(
     post, path = "/api/goods-categories", tag = OPENAPI_TAG, summary = "新增货物类目",
-    description = "超管和管理员可新增类目。编码自动生成，默认启用。一级类目须为分类节点，树最多六层。",
+    description = "超管和管理员可新增类目。一级须为分类节点，树最多六层。货物节点可设置建档时使用的默认规格。",
     security(("bearer_auth" = [])), request_body = CreateGoodsCategoryParams,
     responses(
         (status = 201, description = "创建成功", body = ApiResponse<GoodsCategoryResponse>,
@@ -118,12 +118,7 @@ pub async fn create(
     State(ctx): State<AppContext>,
     params: Result<Json<CreateGoodsCategoryParams>>,
 ) -> Result<impl IntoResponse, ApiError> {
-    let Json(params) = params.map_err(|error| {
-        json_error(
-            error,
-            &["name", "node_type", "parent_id", "sort_order", "stat_unit"],
-        )
-    })?;
+    let Json(params) = params.map_err(|error| json_error(error, CATEGORY_FIELDS))?;
     let category = goods_categories::create(&ctx.db, session, params.into()).await?;
     let location = format!("/api/goods-categories/{}", category.id);
     Ok((
@@ -138,7 +133,7 @@ pub async fn create(
 
 #[utoipa::path(
     patch, path = "/api/goods-categories/{id}", tag = OPENAPI_TAG, summary = "编辑货物类目",
-    description = "至少提供名称、排序编码、统计单位中的一项。排序编码和分类节点的统计单位可传 null 清空。",
+    description = "至少提供名称、排序编码、统计单位或默认规格中的一项。默认规格提交数组时整体替换，传空数组清空，只用于以后新建的档案。",
     security(("bearer_auth" = [])),
     params(("id" = String, Path, format = "uuid", description = "货物类目 ID")),
     request_body = UpdateGoodsCategoryParams,
@@ -160,8 +155,7 @@ pub async fn update(
     path: Result<Path<Uuid>, PathRejection>,
     params: Result<Json<UpdateGoodsCategoryParams>>,
 ) -> Result<Json<ApiResponse<GoodsCategoryResponse>>, ApiError> {
-    let Json(params) =
-        params.map_err(|error| json_error(error, &["name", "sort_order", "stat_unit"]))?;
+    let Json(params) = params.map_err(|error| json_error(error, CATEGORY_FIELDS))?;
     let category =
         goods_categories::update(&ctx.db, session, uuid_path(path)?, params.into()).await?;
     Ok(Json(ApiResponse::success("更新成功", category.into())))

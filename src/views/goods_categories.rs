@@ -4,9 +4,12 @@ use serde::{Deserialize, Serialize};
 use utoipa::{IntoParams, ToSchema};
 use uuid::Uuid;
 
-use crate::modules::goods_categories::{
-    CreateGoodsCategory, GoodsCategoryError, GoodsCategoryNode, GoodsCategoryNodeType,
-    GoodsCategoryProfile, GoodsCategorySearch, GoodsCategoryStatus, UpdateGoodsCategory,
+use crate::modules::{
+    goods_categories::{
+        CreateGoodsCategory, GoodsCategoryError, GoodsCategoryNode, GoodsCategoryNodeType,
+        GoodsCategoryProfile, GoodsCategorySearch, GoodsCategoryStatus, UpdateGoodsCategory,
+    },
+    skus::SkuSpecification,
 };
 
 use super::{
@@ -14,6 +17,18 @@ use super::{
     parameters::{deserialize_optional_filter, deserialize_present_value},
     response::ApiError,
 };
+
+pub const CATEGORY_FIELDS: &[&str] = &[
+    "name",
+    "node_type",
+    "parent_id",
+    "sort_order",
+    "stat_unit",
+    "default_skus",
+    "default_skus[]",
+    "default_skus[].name",
+    "default_skus[].model",
+];
 
 #[derive(Deserialize, ToSchema)]
 #[serde(deny_unknown_fields)]
@@ -33,6 +48,9 @@ pub struct CreateGoodsCategoryParams {
     /// 去除首尾空白后为 1–10 个字符，货物节点必填。
     #[schema(min_length = 1, max_length = 10)]
     pub stat_unit: Option<String>,
+    /// 货物节点的默认规格。省略时为空数组。
+    #[serde(default)]
+    pub default_skus: Vec<SkuSpecification>,
 }
 
 #[derive(Deserialize, ToSchema)]
@@ -52,6 +70,10 @@ pub struct UpdateGoodsCategoryParams {
     #[schema(value_type = Option<String>, min_length = 1, max_length = 10)]
     #[allow(clippy::option_option)]
     pub stat_unit: Option<Option<String>>,
+    /// 省略时保留。提交数组时整体替换，空数组清空。
+    #[serde(default, deserialize_with = "deserialize_present_value")]
+    #[schema(value_type = Vec<SkuSpecification>, required = false)]
+    pub default_skus: Option<Vec<SkuSpecification>>,
 }
 
 #[derive(Deserialize, ToSchema)]
@@ -86,6 +108,8 @@ pub struct GoodsCategoryResponse {
     pub sort_order: Option<i32>,
     #[schema(required = true)]
     pub stat_unit: Option<String>,
+    /// 建货物档案时使用的默认规格，未配置时为空数组。
+    pub default_skus: Vec<SkuSpecification>,
     /// 创建时间，格式为 YYYY-MM-DD HH:mm:ss（UTC）。
     #[schema(example = "2026-12-01 02:15:00")]
     pub created_at: String,
@@ -128,6 +152,7 @@ impl From<CreateGoodsCategoryParams> for CreateGoodsCategory {
             parent_id: input.parent_id,
             sort_order: input.sort_order,
             stat_unit: input.stat_unit,
+            default_skus: input.default_skus,
         }
     }
 }
@@ -138,6 +163,7 @@ impl From<UpdateGoodsCategoryParams> for UpdateGoodsCategory {
             name: input.name,
             sort_order: input.sort_order,
             stat_unit: input.stat_unit,
+            default_skus: input.default_skus,
         }
     }
 }
@@ -162,6 +188,7 @@ impl From<GoodsCategoryProfile> for GoodsCategoryResponse {
             parent_id: node.parent_id,
             sort_order: node.sort_order,
             stat_unit: node.stat_unit,
+            default_skus: node.default_skus,
             created_at: format_date_time(node.created_at),
             updated_at: format_date_time(node.updated_at),
         }

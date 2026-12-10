@@ -8,7 +8,7 @@ use crate::{
     modules::{
         admin_write, brands,
         goods_categories::{self, GoodsCategoryNodeType},
-        users,
+        skus, users,
     },
     shared::{pagination::PageRequest, validation::FieldIssue},
 };
@@ -55,8 +55,15 @@ pub async fn create(
     admin_write::run(db, session, GoodsError::Forbidden, move |txn| {
         Box::pin(async move {
             input.remark = normalize_remark(input.remark)?;
-            lock_associations(txn, Some(input.brand_id), Some(input.goods_category_id)).await?;
+            brands::reference::lock_enabled(txn, input.brand_id).await?;
+            let node = goods_categories::reference::lock_enabled(
+                txn,
+                input.goods_category_id,
+                GoodsCategoryNodeType::Goods,
+            )
+            .await?;
             let id = repository::insert(txn, input).await?;
+            skus::create_defaults_for_new_goods(txn, id, node.default_skus).await?;
             queries::get(txn, id).await
         })
     })
@@ -83,6 +90,11 @@ pub async fn update(
             }
             patch.remark = patch.remark.map(normalize_remark).transpose()?;
             let changes = current.changed_fields(patch);
+            if (changes.brand_id.is_some() || changes.goods_category_id.is_some())
+                && skus::has_any_for_goods(txn, id).await?
+            {
+                return Err(GoodsError::HasSkuHistory);
+            }
             lock_associations(txn, changes.brand_id, changes.goods_category_id).await?;
             repository::update(txn, current, changes).await?;
             queries::get(txn, id).await
@@ -119,6 +131,9 @@ pub async fn delete(
             let current = repository::lock_live(txn, id).await?;
             if current.status() == GoodsStatus::Enabled {
                 return Err(GoodsError::DeleteEnabled);
+            }
+            if skus::has_live_for_goods(txn, id).await? {
+                return Err(GoodsError::HasLiveSkus);
             }
             repository::soft_delete(txn, current).await
         })

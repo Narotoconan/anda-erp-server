@@ -133,3 +133,11 @@ pub enum GoodsStatus {
     #[sea_orm(string_value = "disabled")]
     Disabled,
 }
+#[derive(Debug, Clone, PartialEq, Eq, EnumIter, DeriveActiveEnum, Copy, Serialize, Deserialize)]
+#[sea_orm(rs_type = "Enum", db_type = "Enum", enum_name = "sku_status")]
+pub enum SkuStatus {
+    #[sea_orm(string_value = "enabled")]
+    Enabled,
+    #[sea_orm(string_value = "disabled")]
+    Disabled,
+}

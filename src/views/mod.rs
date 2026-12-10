@@ -11,5 +11,6 @@ pub mod pagination;
 pub mod parameters;
 #[allow(clippy::option_if_let_else)]
 pub mod response;
+pub mod skus;
 pub mod suppliers;
 pub mod users;

@@ -5,7 +5,7 @@ use crate::{
     database::error::DatabaseFailure,
     modules::{
         brands::reference::BrandReferenceError, goods_categories::GoodsCategoryError,
-        users::SessionError,
+        skus::SkuError, users::SessionError,
     },
     shared::validation::FieldIssue,
 };
@@ -24,10 +24,16 @@ pub enum GoodsError {
     DuplicateCombination,
     #[error("enabled goods cannot be deleted")]
     DeleteEnabled,
+    #[error("the goods archive has SKU history")]
+    HasSkuHistory,
+    #[error("the goods archive has SKUs that have not been deleted")]
+    HasLiveSkus,
     #[error(transparent)]
     Brand(#[from] BrandReferenceError),
     #[error(transparent)]
     Category(#[from] GoodsCategoryError),
+    #[error("default SKU creation failed: {0}")]
+    DefaultSku(#[from] SkuError),
     #[error("goods database operation failed")]
     Database(#[from] DatabaseFailure),
 }

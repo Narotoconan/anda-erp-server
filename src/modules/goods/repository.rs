@@ -16,6 +16,7 @@ use crate::{
 
 use super::{
     error::{GoodsError, GoodsResult},
+    reference::GoodsAssignment,
     types::{CreateGoods, GoodsStatus, UpdateGoods},
 };
 
@@ -24,6 +25,14 @@ pub(super) struct Goods(Model);
 impl Goods {
     pub(super) fn status(&self) -> GoodsStatus {
         self.0.status.clone().into()
+    }
+
+    pub(super) fn assignment(&self) -> GoodsAssignment {
+        GoodsAssignment {
+            brand_id: self.0.brand_id,
+            goods_category_id: self.0.goods_category_id,
+            status: self.status(),
+        }
     }
 
     pub(super) fn changed_fields(&self, mut patch: UpdateGoods) -> UpdateGoods {
@@ -37,13 +46,21 @@ impl Goods {
 }
 
 pub(super) async fn lock_live(txn: &DatabaseTransaction, id: Uuid) -> GoodsResult<Goods> {
-    Entity::find_by_id(id)
+    find_live_for_update(txn, id)
+        .await?
+        .ok_or(GoodsError::NotFound)
+}
+
+pub(super) async fn find_live_for_update(
+    txn: &DatabaseTransaction,
+    id: Uuid,
+) -> Result<Option<Goods>, DbErr> {
+    Ok(Entity::find_by_id(id)
         .filter(Column::DeletedAt.is_null())
         .lock_exclusive()
         .one(txn)
         .await?
-        .map(Goods)
-        .ok_or(GoodsError::NotFound)
+        .map(Goods))
 }
 
 pub(super) async fn insert(txn: &DatabaseTransaction, input: CreateGoods) -> GoodsResult<Uuid> {

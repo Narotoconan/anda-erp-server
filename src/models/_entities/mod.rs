@@ -7,5 +7,6 @@ pub mod customers;
 pub mod goods;
 pub mod goods_categories;
 pub mod sea_orm_active_enums;
+pub mod skus;
 pub mod suppliers;
 pub mod users;

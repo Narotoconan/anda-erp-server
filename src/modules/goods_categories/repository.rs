@@ -136,11 +136,8 @@ async fn read_profile(
     query: Select<Entity>,
     db: &impl ConnectionTrait,
 ) -> GoodsCategoryResult<GoodsCategoryProfile> {
-    query
-        .one(db)
-        .await?
-        .map(Into::into)
-        .ok_or(GoodsCategoryError::NotFound)
+    let node = query.one(db).await?.ok_or(GoodsCategoryError::NotFound)?;
+    profile(node)
 }
 
 // 新增、删除和级联启停共用表锁，使父级停用能覆盖先提交的子节点。普通查询可读取已提交的树。
@@ -210,12 +207,14 @@ pub(super) async fn insert(
         code: Set(code),
         sort_order: Set(input.sort_order),
         stat_unit: Set(input.stat_unit),
+        default_skus: Set(serde_json::to_value(input.default_skus)
+            .map_err(|error| DbErr::Json(error.to_string()))?),
         ..Default::default()
     }
     .insert(txn)
     .await
     .map_err(write_error)?;
-    Ok(node.into())
+    profile(node)
 }
 
 pub(super) async fn update(
@@ -230,7 +229,10 @@ pub(super) async fn update(
     let stat_unit = input
         .stat_unit
         .filter(|stat_unit| stat_unit != &node.stat_unit);
-    if name.is_none() && sort_order.is_none() && stat_unit.is_none() {
+    let default_skus = input
+        .default_skus
+        .filter(|defaults| *defaults != node.default_skus);
+    if name.is_none() && sort_order.is_none() && stat_unit.is_none() && default_skus.is_none() {
         return Ok(node);
     }
     let mut active = for_update(&node);
@@ -243,7 +245,11 @@ pub(super) async fn update(
     if let Some(stat_unit) = stat_unit {
         active.stat_unit = Set(stat_unit);
     }
-    Ok(active.update(txn).await.map_err(write_error)?.into())
+    if let Some(defaults) = default_skus {
+        active.default_skus =
+            Set(serde_json::to_value(defaults).map_err(|error| DbErr::Json(error.to_string()))?);
+    }
+    profile(active.update(txn).await.map_err(write_error)?)
 }
 
 pub(super) async fn set_status(
@@ -304,22 +310,22 @@ fn write_error(error: DbErr) -> GoodsCategoryError {
     }
 }
 
-impl From<Model> for GoodsCategoryProfile {
-    fn from(node: Model) -> Self {
-        Self {
-            id: node.id,
-            name: node.name,
-            node_type: node.node_type.into(),
-            status: node.status.into(),
-            code: node.code,
-            parent_id: node.parent_id,
-            sort_order: node.sort_order,
-            stat_unit: node.stat_unit,
-            created_at: node.created_at,
-            updated_at: node.updated_at,
-            deleted_at: node.deleted_at,
-        }
-    }
+fn profile(node: Model) -> GoodsCategoryResult<GoodsCategoryProfile> {
+    Ok(GoodsCategoryProfile {
+        id: node.id,
+        name: node.name,
+        node_type: node.node_type.into(),
+        status: node.status.into(),
+        code: node.code,
+        parent_id: node.parent_id,
+        sort_order: node.sort_order,
+        stat_unit: node.stat_unit,
+        default_skus: serde_json::from_value(node.default_skus)
+            .map_err(|error| DbErr::Json(error.to_string()))?,
+        created_at: node.created_at,
+        updated_at: node.updated_at,
+        deleted_at: node.deleted_at,
+    })
 }
 
 impl From<DbNodeType> for GoodsCategoryNodeType {

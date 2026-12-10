@@ -23,6 +23,9 @@ const GOODS_QUERIES: &str = "modules/goods/queries.rs";
 const GOODS_MODEL: &str = "models/goods.rs";
 const GOODS_CATEGORY_REPOSITORY: &str = "modules/goods_categories/repository.rs";
 const GOODS_CATEGORY_MODEL: &str = "models/goods_categories.rs";
+const SKU_REPOSITORY: &str = "modules/skus/repository.rs";
+const SKU_QUERIES: &str = "modules/skus/queries.rs";
+const SKU_MODEL: &str = "models/skus.rs";
 const SUPPLIER_REPOSITORY: &str = "modules/suppliers/repository.rs";
 const SUPPLIER_MODEL: &str = "models/suppliers.rs";
 const APP: &str = "app.rs";
@@ -241,7 +244,13 @@ impl Checker<'_> {
             [table, name, ..]
                 if matches!(
                     table.as_str(),
-                    "users" | "brands" | "customers" | "goods" | "goods_categories" | "suppliers"
+                    "users"
+                        | "brands"
+                        | "customers"
+                        | "goods"
+                        | "goods_categories"
+                        | "skus"
+                        | "suppliers"
                 ) && matches!(name.as_str(), "Entity" | "ActiveModel" | "Model" | "Column") =>
             {
                 Some(table.as_str())
@@ -252,6 +261,7 @@ impl Checker<'_> {
                 "CustomerType" | "CustomerStatus" => Some("customers"),
                 "GoodsStatus" => Some("goods"),
                 "GoodsCategoryNodeType" | "GoodsCategoryStatus" => Some("goods_categories"),
+                "SkuStatus" => Some("skus"),
                 "SupplierSource" | "SupplierStatus" => Some("suppliers"),
                 _ => None,
             },
@@ -268,12 +278,14 @@ impl Checker<'_> {
                 | (CUSTOMER_REPOSITORY, "customers")
                 | (GOODS_REPOSITORY, "goods")
                 | (GOODS_CATEGORY_REPOSITORY, "goods_categories")
+                | (SKU_REPOSITORY, "skus")
                 | (SUPPLIER_REPOSITORY, "suppliers") => true,
                 (USER_MODEL, "users")
                 | (BRAND_MODEL, "brands")
                 | (CUSTOMER_MODEL, "customers")
                 | (GOODS_MODEL, "goods")
                 | (GOODS_CATEGORY_MODEL, "goods_categories")
+                | (SKU_MODEL, "skus")
                 | (SUPPLIER_MODEL, "suppliers") => {
                     module == owner && matches!(name, "ActiveModel" | "Model")
                 }
@@ -282,6 +294,9 @@ impl Checker<'_> {
                         name,
                         "Entity" | "Column" | "GoodsStatus" | "BrandStatus" | "GoodsCategoryStatus"
                     )
+                }
+                (SKU_QUERIES, "skus" | "goods" | "brands" | "goods_categories") => {
+                    matches!(name, "Entity" | "Column" | "SkuStatus" | "GoodsStatus")
                 }
                 (APP, _) => {
                     module == owner
@@ -461,6 +476,8 @@ fn detects_direct_grouped_aliased_and_reexported_boundary_crossings() {
         ("controllers/customers.rs", "use crate::models::_entities::customers::Entity;"),
         (SUPPLIER_REPOSITORY, "use crate::models::_entities::sea_orm_active_enums::CustomerType;"),
         (GOODS_CATEGORY_REPOSITORY, "use crate::models::_entities::sea_orm_active_enums::SupplierStatus;"),
+        (GOODS_REPOSITORY, "use crate::models::_entities::skus::Entity;"),
+        (SKU_QUERIES, "use crate::models::_entities::goods::ActiveModel;"),
         (BRAND_REPOSITORY, "use crate::models::_entities::sea_orm_active_enums::UserStatus;"),
         (APP, "impl Hooks for App { fn routes() { crate::models::_entities::users::Entity::find(); } }"),
         ("controllers/users.rs", "use crate::{modules::users::{create_user_from_cli as bypass}};"),
@@ -480,6 +497,7 @@ fn detects_direct_grouped_aliased_and_reexported_boundary_crossings() {
         (BRAND_REPOSITORY, "use crate::models::{_entities::{brands::Entity, sea_orm_active_enums::BrandStatus}};"),
         (CUSTOMER_REPOSITORY, "use crate::models::{_entities::{customers::Entity, sea_orm_active_enums::CustomerType}};"),
         (GOODS_CATEGORY_REPOSITORY, "use crate::models::{_entities::{goods_categories::Entity, sea_orm_active_enums::GoodsCategoryStatus}};"),
+        (SKU_QUERIES, "use crate::models::_entities::{skus::Entity, goods::Column, sea_orm_active_enums::SkuStatus};"),
         (SUPPLIER_REPOSITORY, "use crate::models::{_entities::{suppliers::Entity, sea_orm_active_enums::SupplierSource}};"),
         (APP, "impl Hooks for App { fn truncate() { use crate::models::_entities::users::Entity; remove(Entity); } }"),
         (APP, "impl Hooks for App { fn seed() { load::<crate::models::_entities::users::ActiveModel>(); } }"),

@@ -18,20 +18,25 @@ const OPTIONS: &str = "/api/goods/options";
 const BRANDS: &str = "/api/brands";
 const CATEGORIES: &str = "/api/goods-categories";
 
-async fn token(server: &TestServer, ctx: &AppContext, username: &str, role: &str) -> String {
+pub(super) async fn token(
+    server: &TestServer,
+    ctx: &AppContext,
+    username: &str,
+    role: &str,
+) -> String {
     insert_user(ctx, username, role).await;
     login!(server, username, PASSWORD)
 }
 
-fn id(record: &Value) -> &str {
+pub(super) fn id(record: &Value) -> &str {
     record["id"].as_str().unwrap()
 }
 
-fn uri(base: &str, record: &Value) -> String {
+pub(super) fn uri(base: &str, record: &Value) -> String {
     format!("{base}/{}", id(record))
 }
 
-async fn create(server: &TestServer, token: &str, base: &str, input: &Value) -> Value {
+pub(super) async fn create(server: &TestServer, token: &str, base: &str, input: &Value) -> Value {
     let response = server
         .post(base)
         .authorization_bearer(token)
@@ -43,11 +48,11 @@ async fn create(server: &TestServer, token: &str, base: &str, input: &Value) -> 
     data
 }
 
-async fn brand(server: &TestServer, admin: &str, name: &str) -> Value {
+pub(super) async fn brand(server: &TestServer, admin: &str, name: &str) -> Value {
     create(server, admin, BRANDS, &json!({"name": name})).await
 }
 
-async fn leaf(server: &TestServer, admin: &str, root: &Value, name: &str) -> Value {
+pub(super) async fn leaf(server: &TestServer, admin: &str, root: &Value, name: &str) -> Value {
     create(
         server,
         admin,
@@ -57,7 +62,7 @@ async fn leaf(server: &TestServer, admin: &str, root: &Value, name: &str) -> Val
     .await
 }
 
-async fn root(server: &TestServer, admin: &str) -> Value {
+pub(super) async fn root(server: &TestServer, admin: &str) -> Value {
     create(
         server,
         admin,
@@ -67,11 +72,17 @@ async fn root(server: &TestServer, admin: &str) -> Value {
     .await
 }
 
-fn combination(brand: &Value, node: &Value) -> Value {
+pub(super) fn combination(brand: &Value, node: &Value) -> Value {
     json!({"brand_id": id(brand), "goods_category_id": id(node)})
 }
 
-async fn set_status(server: &TestServer, admin: &str, base: &str, record: &Value, status: &str) {
+pub(super) async fn set_status(
+    server: &TestServer,
+    admin: &str,
+    base: &str,
+    record: &Value,
+    status: &str,
+) {
     let response = server
         .put(&format!("{}/status", uri(base, record)))
         .authorization_bearer(admin)
@@ -105,7 +116,7 @@ async fn detail(server: &TestServer, token: &str, goods: &Value) -> Value {
     response.json::<Value>()["data"].take()
 }
 
-fn ids(items: &Value) -> Vec<&str> {
+pub(super) fn ids(items: &Value) -> Vec<&str> {
     items.as_array().unwrap().iter().map(id).collect()
 }
 
@@ -122,7 +133,7 @@ async fn stored(db: &impl ConnectionTrait, goods: &Value) -> Value {
     .unwrap()
 }
 
-async fn wait_for_blocked_queries(
+pub(super) async fn wait_for_blocked_queries(
     db: &impl ConnectionTrait,
     fragment: &str,
     lock: &str,

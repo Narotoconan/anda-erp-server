@@ -1,0 +1,154 @@
+//! 规格型号自身的行锁、写入和货物引用检查。
+
+use std::time::SystemTime;
+
+use sea_orm::{
+    entity::prelude::*, ActiveValue::Set, DatabaseTransaction, IntoActiveModel, QuerySelect, Select,
+};
+
+use crate::{
+    database::error::violates_unique_key,
+    models::_entities::{
+        sea_orm_active_enums::SkuStatus as DbStatus,
+        skus::{ActiveModel, Column, Entity, Model},
+    },
+};
+
+use super::{
+    error::{SkuError, SkuResult},
+    types::{SkuSpecification, SkuStatus, UpdateSku},
+};
+
+pub(super) struct Sku(Model);
+
+impl Sku {
+    pub(super) fn status(&self) -> SkuStatus {
+        self.0.status.into()
+    }
+}
+
+fn for_goods(id: Uuid) -> Select<Entity> {
+    Entity::find().filter(Column::GoodsId.eq(id))
+}
+
+/// 在持有所属货物行锁时检查是否曾创建规格型号。
+pub(in crate::modules) async fn has_any_for_goods(
+    txn: &DatabaseTransaction,
+    id: Uuid,
+) -> Result<bool, DbErr> {
+    for_goods(id).exists(txn).await
+}
+
+/// 在持有所属货物行锁时检查是否还有未删除的规格型号。
+pub(in crate::modules) async fn has_live_for_goods(
+    txn: &DatabaseTransaction,
+    id: Uuid,
+) -> Result<bool, DbErr> {
+    for_goods(id)
+        .filter(Column::DeletedAt.is_null())
+        .exists(txn)
+        .await
+}
+
+pub(super) async fn goods_id(txn: &DatabaseTransaction, id: Uuid) -> SkuResult<Uuid> {
+    Entity::find_by_id(id)
+        .select_only()
+        .column(Column::GoodsId)
+        .filter(Column::DeletedAt.is_null())
+        .into_tuple::<Uuid>()
+        .one(txn)
+        .await?
+        .ok_or(SkuError::NotFound)
+}
+
+pub(super) async fn lock_live(txn: &DatabaseTransaction, id: Uuid) -> SkuResult<Sku> {
+    Entity::find_by_id(id)
+        .filter(Column::DeletedAt.is_null())
+        .lock_exclusive()
+        .one(txn)
+        .await?
+        .map(Sku)
+        .ok_or(SkuError::NotFound)
+}
+
+pub(super) async fn insert(
+    txn: &DatabaseTransaction,
+    goods_id: Uuid,
+    specification: SkuSpecification,
+) -> SkuResult<String> {
+    let row = ActiveModel {
+        goods_id: Set(goods_id),
+        name: Set(specification.name),
+        model: Set(specification.model),
+        ..Default::default()
+    }
+    .insert(txn)
+    .await
+    .map_err(write_error)?;
+    Ok(row.code)
+}
+
+pub(super) async fn update(
+    txn: &DatabaseTransaction,
+    Sku(current): Sku,
+    patch: UpdateSku,
+) -> SkuResult<()> {
+    let name = patch.name.filter(|name| *name != current.name);
+    let model = patch.model.filter(|model| *model != current.model);
+    if name.is_none() && model.is_none() {
+        return Ok(());
+    }
+    let mut active = current.into_active_model();
+    if let Some(name) = name {
+        active.name = Set(name);
+    }
+    if let Some(model) = model {
+        active.model = Set(model);
+    }
+    active.update(txn).await.map_err(write_error)?;
+    Ok(())
+}
+
+pub(super) async fn set_status(
+    txn: &DatabaseTransaction,
+    Sku(current): Sku,
+    status: SkuStatus,
+) -> SkuResult<()> {
+    let mut active = current.into_active_model();
+    active.status = Set(status.into());
+    active.update(txn).await?;
+    Ok(())
+}
+
+pub(super) async fn soft_delete(txn: &DatabaseTransaction, Sku(current): Sku) -> SkuResult<()> {
+    let mut active = current.into_active_model();
+    active.deleted_at = Set(Some(DateTimeUtc::from(SystemTime::now()).fixed_offset()));
+    active.update(txn).await?;
+    Ok(())
+}
+
+fn write_error(error: DbErr) -> SkuError {
+    if violates_unique_key(&error, "skus_live_goods_name_key") {
+        SkuError::DuplicateName
+    } else {
+        error.into()
+    }
+}
+
+impl From<DbStatus> for SkuStatus {
+    fn from(status: DbStatus) -> Self {
+        match status {
+            DbStatus::Enabled => Self::Enabled,
+            DbStatus::Disabled => Self::Disabled,
+        }
+    }
+}
+
+impl From<SkuStatus> for DbStatus {
+    fn from(status: SkuStatus) -> Self {
+        match status {
+            SkuStatus::Enabled => Self::Enabled,
+            SkuStatus::Disabled => Self::Disabled,
+        }
+    }
+}

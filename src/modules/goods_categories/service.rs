@@ -16,7 +16,7 @@ use super::{
         CreateGoodsCategory, GoodsCategoryNode, GoodsCategoryNodeType, GoodsCategoryProfile,
         GoodsCategorySearch, GoodsCategoryStatus, UpdateGoodsCategory,
     },
-    validation::{normalize_create, normalize_update, require_stat_unit},
+    validation::{normalize_create, normalize_default_skus, normalize_update, require_stat_unit},
 };
 
 const MAX_DEPTH: i32 = 6;
@@ -78,11 +78,14 @@ pub async fn update(
 ) -> GoodsCategoryResult<GoodsCategoryProfile> {
     write(db, session, move |txn| {
         Box::pin(async move {
-            let input = normalize_update(input)?;
+            let mut input = normalize_update(input)?;
             let node = get_live(txn, id).await?;
             // 省略单位时保留原值。显式清空须根据已保存的节点类型判断。
             if let Some(unit) = &input.stat_unit {
                 require_stat_unit(node.node_type, unit.as_deref())?;
+            }
+            if let Some(defaults) = &mut input.default_skus {
+                normalize_default_skus(node.node_type, defaults)?;
             }
             repository::update(txn, node, input).await
         })

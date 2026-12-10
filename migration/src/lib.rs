@@ -14,6 +14,8 @@ mod m20261202_151829_customers;
 mod m20261203_173116_goods;
 mod m20261207_123853_add_company_name_to_brands;
 mod m20261207_130725_add_brands_company_name_unique_index;
+mod m20261210_152214_skus;
+mod m20261210_161103_add_default_skus_to_goods_categories;
 pub struct Migrator;
 
 #[async_trait::async_trait]
@@ -32,6 +34,8 @@ impl MigratorTrait for Migrator {
             Box::new(m20261203_173116_goods::Migration),
             Box::new(m20261207_123853_add_company_name_to_brands::Migration),
             Box::new(m20261207_130725_add_brands_company_name_unique_index::Migration),
+            Box::new(m20261210_152214_skus::Migration),
+            Box::new(m20261210_161103_add_default_skus_to_goods_categories::Migration),
             // inject-above（Loco 生成器会在此行上方注册迁移，请保留此标记。）
         ]
     }

@@ -9,7 +9,7 @@ use loco_rs::prelude::*;
 
 use crate::{
     authentication::VerifiedSession,
-    modules::goods,
+    modules::{goods, skus},
     views::{
         goods::{
             CreateGoodsParams, GoodsListItem, GoodsOptionResponse, GoodsResponse,
@@ -19,6 +19,7 @@ use crate::{
         pagination::{Page, Pagination},
         parameters::{json_error, uuid_path},
         response::{ApiError, ApiResponse, NoData},
+        skus::SkuListItem,
     },
 };
 
@@ -98,8 +99,31 @@ pub async fn show(
 }
 
 #[utoipa::path(
+    get, path = "/api/goods/{id}/skus", tag = OPENAPI_TAG, summary = "查询货物档案下的规格型号",
+    description = "一次返回档案下全部未删除的规格型号，包含停用记录。没有规格型号时返回空数组。",
+    security(("bearer_auth" = [])),
+    params(("id" = String, Path, format = "uuid", description = "货物档案 ID")),
+    responses(
+        (status = 200, description = "查询成功", body = ApiResponse<Vec<SkuListItem>>),
+        (status = 400, description = "货物档案 ID 无效", body = ApiResponse<NoData>),
+        (status = 401, description = "请登录或重新登录", body = ApiResponse<NoData>),
+        (status = 404, description = "货物档案不存在或已删除", body = ApiResponse<NoData>)
+    )
+)]
+#[debug_handler]
+pub async fn list_skus(
+    session: VerifiedSession,
+    State(ctx): State<AppContext>,
+    path: Result<Path<Uuid>, PathRejection>,
+) -> Result<Json<ApiResponse<Vec<SkuListItem>>>, ApiError> {
+    let records = skus::list_for_goods(&ctx.db, session, uuid_path(path)?).await?;
+    let data = records.into_iter().map(SkuListItem::from).collect();
+    Ok(Json(ApiResponse::success("查询成功", data)))
+}
+
+#[utoipa::path(
     post, path = "/api/goods", tag = OPENAPI_TAG, summary = "新增货物",
-    description = "仅超管和管理员可新增。品牌与货物节点组合唯一，编码自动生成，状态默认启用。",
+    description = "仅超管和管理员可新增。品牌与货物节点组合唯一。建档时复制货物节点的默认规格并分别生成 SKU 编号。",
     security(("bearer_auth" = [])),
     request_body = CreateGoodsParams,
     responses(
@@ -131,7 +155,7 @@ pub async fn create(
 
 #[utoipa::path(
     patch, path = "/api/goods/{id}", tag = OPENAPI_TAG, summary = "编辑货物",
-    description = "至少提供一个可编辑字段，省略的字段保留原值。仅实际更换的关联需重新校验。",
+    description = "至少提供一个可编辑字段。曾创建规格型号的货物固定品牌和货物节点，仍可编辑备注。",
     security(("bearer_auth" = [])),
     params(("id" = String, Path, format = "uuid", description = "货物 ID")),
     request_body = UpdateGoodsParams,
@@ -141,7 +165,8 @@ pub async fn create(
         (status = 401, description = "请登录或重新登录", body = ApiResponse<NoData>),
         (status = 403, description = "无权编辑货物", body = ApiResponse<NoData>),
         (status = 404, description = "货物或新选关联不存在或已删除", body = ApiResponse<NoData>),
-        (status = 409, description = "组合已存在、关联已停用或节点类型不符", body = ApiResponse<NoData>)
+        (status = 409, description = "货物已固定品牌和节点、组合已存在、关联已停用或节点类型不符",
+            body = ApiResponse<NoData>, example = json!(ApiError::GoodsHasSkuHistory.body()))
     )
 )]
 #[debug_handler]
@@ -184,7 +209,7 @@ pub async fn set_status(
 
 #[utoipa::path(
     delete, path = "/api/goods/{id}", tag = OPENAPI_TAG, summary = "删除货物",
-    description = "软删除已停用货物。",
+    description = "软删除已停用且没有未删除规格型号的货物。",
     security(("bearer_auth" = [])),
     params(("id" = String, Path, format = "uuid", description = "货物 ID")),
     responses(
@@ -193,8 +218,10 @@ pub async fn set_status(
         (status = 401, description = "请登录或重新登录", body = ApiResponse<NoData>),
         (status = 403, description = "无权删除货物", body = ApiResponse<NoData>),
         (status = 404, description = "货物不存在或已删除", body = ApiResponse<NoData>),
-        (status = 409, description = "请先停用货物", body = ApiResponse<NoData>,
-            example = json!(ApiError::DeleteEnabledGoods.body()))
+        (status = 409, description = "货物仍在启用或仍有规格型号", body = ApiResponse<NoData>, examples(
+            ("goods_enabled" = (summary = "货物仍在启用", value = json!(ApiError::DeleteEnabledGoods.body()))),
+            ("goods_has_live_skus" = (summary = "货物仍有未删除的规格型号", value = json!(ApiError::GoodsHasLiveSkus.body())))
+        ))
     )
 )]
 #[debug_handler]
@@ -214,5 +241,6 @@ pub fn routes() -> Routes {
         .add("/search", post(search))
         .add("/options", get(list_options))
         .add("/{id}", get(show).patch(update).delete(remove))
+        .add("/{id}/skus", get(list_skus))
         .add("/{id}/status", put(set_status))
 }

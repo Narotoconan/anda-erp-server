@@ -1,6 +1,11 @@
+use std::collections::HashSet;
+
 use validator::Validate;
 
-use crate::shared::validation::{append_field_issues, no_nul, FieldIssue};
+use crate::{
+    modules::skus::{normalize_specification, SkuSpecification},
+    shared::validation::{append_field_issues, no_nul, FieldIssue},
+};
 
 use super::{
     error::{GoodsCategoryError, GoodsCategoryResult},
@@ -31,16 +36,21 @@ pub(super) fn normalize_create(
         return Err(invalid_field("node_type", "在一级类目须为分类节点"));
     }
     require_stat_unit(input.node_type, input.stat_unit.as_deref())?;
+    normalize_default_skus(input.node_type, &mut input.default_skus)?;
     Ok(input)
 }
 
 pub(super) fn normalize_update(
     mut input: UpdateGoodsCategory,
 ) -> GoodsCategoryResult<UpdateGoodsCategory> {
-    if input.name.is_none() && input.sort_order.is_none() && input.stat_unit.is_none() {
+    if input.name.is_none()
+        && input.sort_order.is_none()
+        && input.stat_unit.is_none()
+        && input.default_skus.is_none()
+    {
         return Err(invalid_field(
             "请求体",
-            "须至少提供 name、sort_order 或 stat_unit",
+            "须至少提供 name、sort_order、stat_unit 或 default_skus 中的一项",
         ));
     }
     input.name = input.name.map(|name| name.trim().to_owned());
@@ -53,6 +63,35 @@ pub(super) fn normalize_update(
         stat_unit: input.stat_unit.as_ref().and_then(Option::as_deref),
     })?;
     Ok(input)
+}
+
+pub(super) fn normalize_default_skus(
+    node_type: GoodsCategoryNodeType,
+    defaults: &mut [SkuSpecification],
+) -> GoodsCategoryResult<()> {
+    if node_type == GoodsCategoryNodeType::Category && !defaults.is_empty() {
+        return Err(invalid_field("default_skus", "仅货物节点可维护默认规格"));
+    }
+    let mut names = HashSet::with_capacity(defaults.len());
+    for specification in defaults {
+        normalize_specification(specification).map_err(|mut issues| {
+            for issue in &mut issues {
+                issue.field = if issue.field == "name" {
+                    "default_skus[].name"
+                } else {
+                    "default_skus[].model"
+                };
+            }
+            GoodsCategoryError::InvalidParameters(issues)
+        })?;
+        if !names.insert(specification.name.to_ascii_lowercase()) {
+            return Err(invalid_field(
+                "default_skus[].name",
+                "同一货物节点下不能重复",
+            ));
+        }
+    }
+    Ok(())
 }
 
 pub(super) fn require_stat_unit(
