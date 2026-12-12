@@ -12,7 +12,7 @@ use crate::{
     modules::suppliers,
     views::{
         association_options::AssociationOptionResponse,
-        pagination::{Page, Pagination},
+        pagination::{Page, Pagination, PaginationParams},
         parameters::{json_error, query_error, uuid_path},
         response::{ApiError, ApiResponse, NoData},
         suppliers::{
@@ -28,10 +28,7 @@ pub const OPENAPI_TAG: &str = "供应商管理";
     get, path = "/api/suppliers", tag = OPENAPI_TAG, summary = "分页查询供应商",
     description = "按创建时间倒序返回未删除供应商，默认包含启用和停用供应商。",
     security(("bearer_auth" = [])),
-    params(SupplierFilters,
-        ("page" = Option<u64>, Query, description = "页码，省略或传空白时默认 1"),
-        ("page_size" = Option<u64>, Query, description = "每页条数，省略或传空白时默认 20，最大 100")
-    ),
+    params(SupplierFilters, PaginationParams),
     responses(
         (status = 200, description = "查询成功", body = ApiResponse<Page<SupplierResponse>>),
         (status = 400, description = "筛选或分页参数无效", body = ApiResponse<NoData>),

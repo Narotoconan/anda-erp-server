@@ -16,7 +16,7 @@ use crate::{
             SearchGoodsParams, SetGoodsStatusParams, UpdateGoodsParams, GOODS_FIELDS,
             SEARCH_FIELDS,
         },
-        pagination::{Page, Pagination},
+        pagination::{Page, Pagination, PaginationParams},
         parameters::{json_error, uuid_path},
         response::{ApiError, ApiResponse, NoData},
         skus::SkuListItem,
@@ -29,10 +29,7 @@ pub const OPENAPI_TAG: &str = "货物管理";
     post, path = "/api/goods/search", tag = OPENAPI_TAG, summary = "分页查询货物",
     description = "有效会话均可查询。品牌和货物节点可分别多选，关键词匹配品牌或节点名称。",
     security(("bearer_auth" = [])),
-    params(
-        ("page" = Option<u64>, Query, description = "页码，省略或传空白时默认 1"),
-        ("page_size" = Option<u64>, Query, description = "每页条数，省略或传空白时默认 20，最大 100")
-    ),
+    params(PaginationParams),
     request_body = SearchGoodsParams,
     responses(
         (status = 200, description = "查询成功", body = ApiResponse<Page<GoodsListItem>>),

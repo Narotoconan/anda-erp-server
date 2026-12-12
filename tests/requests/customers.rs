@@ -1,42 +1,25 @@
 use anda_erp_api::app::App;
-use axum::http::header;
 use loco_rs::{testing::prelude::*, TestServer};
 use sea_orm::{ConnectionTrait, DbBackend, QueryResult, Statement};
 use serde_json::{json, Value};
 use serial_test::serial;
 use uuid::Uuid;
 
-use super::{assert_api_error, insert_user, login, PASSWORD};
+use super::{assert_api_error, support};
 
 const CUSTOMERS: &str = "/api/customers";
 const OPTIONS: &str = "/api/customers/options";
 
 fn path(customer: &Value) -> String {
-    format!("{CUSTOMERS}/{}", customer["id"].as_str().unwrap())
+    support::uri(CUSTOMERS, customer)
 }
 
 async fn create(server: &TestServer, token: &str, input: &Value) -> Value {
-    let response = server
-        .post(CUSTOMERS)
-        .authorization_bearer(token)
-        .json(input)
-        .await;
-    assert_eq!(response.status_code(), 201, "{}", response.text());
-    let customer = response.json::<Value>()["data"].take();
-    response.assert_header(header::LOCATION, path(&customer));
-    customer
+    support::create(server, token, CUSTOMERS, input).await
 }
 
 async fn set_status(server: &TestServer, token: &str, customer: &Value, status: &str) -> Value {
-    let response = server
-        .put(&format!("{}/status", path(customer)))
-        .authorization_bearer(token)
-        .json(&json!({ "status": status }))
-        .await;
-    response.assert_status_ok();
-    let data = response.json::<Value>()["data"].take();
-    assert_eq!(data["status"], status);
-    data
+    support::set_status(server, token, CUSTOMERS, customer, status).await
 }
 
 async fn stored_customer(db: &impl ConnectionTrait, customer: &Value) -> QueryResult {
@@ -57,10 +40,8 @@ async fn stored_customer(db: &impl ConnectionTrait, customer: &Value) -> QueryRe
 async fn controls_access_and_filters_live_customers_and_options() {
     request::<App, _, _>(|server, ctx| async move {
         assert_api_error!(server.get(CUSTOMERS).await, 401, 40102);
-        insert_user(&ctx, "customer-admin", "admin").await;
-        insert_user(&ctx, "customer-reader", "user").await;
-        let admin = login!(server, "customer-admin", PASSWORD);
-        let reader = login!(server, "customer-reader", PASSWORD);
+        let admin = support::token(&server, &ctx, "customer-admin", "admin").await;
+        let reader = support::token(&server, &ctx, "customer-reader", "user").await;
 
         let options = server.get(OPTIONS).authorization_bearer(&reader).await;
         options.assert_status_ok();
@@ -284,8 +265,7 @@ async fn controls_access_and_filters_live_customers_and_options() {
 #[serial]
 async fn normalizes_validates_and_replaces_customer_contacts() {
     request::<App, _, _>(|server, ctx| async move {
-        insert_user(&ctx, "customer-owner", "super_admin").await;
-        let token = login!(server, "customer-owner", PASSWORD);
+        let token = support::token(&server, &ctx, "customer-owner", "super_admin").await;
         let customer = create(&server, &token, &json!({
             "name": "　城南采购　",
             "customer_type": "organization",
@@ -351,8 +331,7 @@ async fn normalizes_validates_and_replaces_customer_contacts() {
 #[serial]
 async fn checks_unit_name_uniqueness_on_create_rename_and_type_change() {
     request::<App, _, _>(|server, ctx| async move {
-        insert_user(&ctx, "customer-editor", "admin").await;
-        let token = login!(server, "customer-editor", PASSWORD);
+        let token = support::token(&server, &ctx, "customer-editor", "admin").await;
         let unit_input = json!({"name":"Acme 档案","customer_type":"organization"});
         let unit = create(&server, &token, &unit_input).await;
         let other_unit = create(
@@ -454,8 +433,7 @@ async fn checks_unit_name_uniqueness_on_create_rename_and_type_change() {
 #[serial]
 async fn keeps_customer_writes_consistent_under_concurrency() {
     request::<App, _, _>(|server, ctx| async move {
-        insert_user(&ctx, "customer-writer", "admin").await;
-        let token = login!(server, "customer-writer", PASSWORD);
+        let token = support::token(&server, &ctx, "customer-writer", "admin").await;
         let first = json!({"name":"Acme 档案","customer_type":"organization"});
         let second = json!({"name":" acme 档案 ","customer_type":"organization"});
         let (first, second) = tokio::join!(
@@ -507,8 +485,7 @@ async fn keeps_customer_writes_consistent_under_concurrency() {
 #[serial]
 async fn grows_customer_codes_past_the_minimum_width() {
     request::<App, _, _>(|server, ctx| async move {
-        insert_user(&ctx, "customer-coding", "admin").await;
-        let token = login!(server, "customer-coding", PASSWORD);
+        let token = support::token(&server, &ctx, "customer-coding", "admin").await;
         ctx.db
             .execute_unprepared("ALTER SEQUENCE customers_code_seq RESTART WITH 9999")
             .await

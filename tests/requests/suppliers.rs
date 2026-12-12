@@ -6,7 +6,7 @@ use serde_json::{json, Value};
 use serial_test::serial;
 use uuid::Uuid;
 
-use super::{assert_api_error, insert_user, login, PASSWORD};
+use super::{assert_api_error, support};
 
 const SUPPLIERS: &str = "/api/suppliers";
 
@@ -15,10 +15,8 @@ const SUPPLIERS: &str = "/api/suppliers";
 async fn manages_suppliers_and_searches_live_rows_and_contact_values() {
     request::<App, _, _>(|server, ctx| async move {
         assert_api_error!(server.get(SUPPLIERS).await, 401, 40102);
-        insert_user(&ctx, "supplier-admin", "admin").await;
-        insert_user(&ctx, "supplier-reader", "user").await;
-        let admin = login!(server, "supplier-admin", PASSWORD);
-        let reader = login!(server, "supplier-reader", PASSWORD);
+        let admin = support::token(&server, &ctx, "supplier-admin", "admin").await;
+        let reader = support::token(&server, &ctx, "supplier-reader", "user").await;
 
         let created = server
             .post(SUPPLIERS)
@@ -241,8 +239,7 @@ async fn manages_suppliers_and_searches_live_rows_and_contact_values() {
 #[serial]
 async fn validates_contacts_and_shop_details_and_applies_source_patches() {
     request::<App, _, _>(|server, ctx| async move {
-        insert_user(&ctx, "supplier-super", "super_admin").await;
-        let admin = login!(server, "supplier-super", PASSWORD);
+        let admin = support::token(&server, &ctx, "supplier-super", "super_admin").await;
         let contacts =
             vec![json!({"name": "张".repeat(10), "contact_info": "微".repeat(100)}); 5];
         let valid = json!({
@@ -381,8 +378,7 @@ async fn validates_contacts_and_shop_details_and_applies_source_patches() {
 #[serial]
 async fn checks_supplier_name_and_delete_rules_under_concurrent_writes() {
     request::<App, _, _>(|server, ctx| async move {
-        insert_user(&ctx, "supplier-writer", "admin").await;
-        let admin = login!(server, "supplier-writer", PASSWORD);
+        let admin = support::token(&server, &ctx, "supplier-writer", "admin").await;
         let first = json!({"name": "Acme 货源", "source": "other"});
         let second = json!({"name": " acme 货源 ", "source": "regional_agent"});
         let (first, second) = tokio::join!(

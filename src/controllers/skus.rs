@@ -11,7 +11,7 @@ use crate::{
     authentication::VerifiedSession,
     modules::skus,
     views::{
-        pagination::{Page, Pagination},
+        pagination::{Page, Pagination, PaginationParams},
         parameters::{json_error, query_error, uuid_path},
         response::{ApiError, ApiResponse, NoData},
         skus::{
@@ -27,10 +27,7 @@ pub const OPENAPI_TAG: &str = "规格型号管理";
     get, path = "/api/skus", tag = OPENAPI_TAG, summary = "分页查询规格型号",
     description = "有效会话均可查询未删除的规格型号。可选条目要求货物档案和规格型号均启用。",
     security(("bearer_auth" = [])),
-    params(SkuFilters,
-        ("page" = Option<u64>, Query, description = "页码，省略或传空白时默认 1"),
-        ("page_size" = Option<u64>, Query, description = "每页条数，省略或传空白时默认 20，最大 100")
-    ),
+    params(SkuFilters, PaginationParams),
     responses(
         (status = 200, description = "查询成功", body = ApiResponse<Page<SkuListItem>>),
         (status = 400, description = "筛选或分页参数无效", body = ApiResponse<NoData>),

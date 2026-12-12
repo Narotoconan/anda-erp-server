@@ -13,6 +13,45 @@ fn resolve_schema<'a>(document: &'a Value, schema: &'a Value) -> &'a Value {
 
 #[tokio::test]
 #[serial]
+async fn documents_the_same_pagination_contract_for_all_paginated_routes() {
+    request::<App, _, _>(|server, _| async move {
+        let document = server.get("/api-docs/openapi.json").await.json::<Value>();
+        for (method, path) in [
+            ("get", "/api/users"),
+            ("get", "/api/brands"),
+            ("get", "/api/suppliers"),
+            ("get", "/api/customers"),
+            ("post", "/api/goods/search"),
+            ("get", "/api/skus"),
+        ] {
+            let parameters = document["paths"][path][method]["parameters"]
+                .as_array()
+                .unwrap();
+            for (name, default, maximum) in [("page", 1, None), ("page_size", 20, Some(100))] {
+                let mut matches = parameters.iter().filter(|param| param["name"] == name);
+                let param = matches
+                    .next()
+                    .unwrap_or_else(|| panic!("{path} 缺少 {name}"));
+                assert!(matches.next().is_none(), "{path} 重复声明 {name}");
+                assert_eq!(param["in"], "query", "{path} {name}");
+                assert_eq!(param["required"], false, "{path} {name}");
+                let schema = &param["schema"];
+                assert_eq!(schema["type"], "integer", "{path} {name}");
+                assert_eq!(schema["default"], default, "{path} {name}");
+                assert_eq!(schema["minimum"], 1, "{path} {name}");
+                assert_eq!(
+                    schema.get("maximum"),
+                    maximum.map(Value::from).as_ref(),
+                    "{path} {name}"
+                );
+            }
+        }
+    })
+    .await;
+}
+
+#[tokio::test]
+#[serial]
 async fn documents_sku_routes_filters_and_creation_contract() {
     request::<App, _, _>(|server, _| async move {
         let document = server.get("/api-docs/openapi.json").await.json::<Value>();

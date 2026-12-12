@@ -20,7 +20,7 @@ Loco 的应用入口和代码生成器使用框架约定的路径。新增控制
 | `src/modules/<业务>/mod.rs` | 向 Crate 内导出用例和调用者需要的类型 |
 | 模块内 `service.rs`、`types.rs`、`error.rs` | 用例、授权、事务边界、业务类型和错误 |
 | 模块内 `repository.rs` | 查询、写入、锁、数据库约束映射 |
-| `src/modules/admin_write.rs` | 品牌、供应商、客户和货物共用的管理员写事务与授权 |
+| `src/modules/admin_write.rs` | 品牌、供应商、客户、货物和规格型号（SKU）共用的管理员写事务与授权 |
 | `src/models/` | SeaORM 生成实体、局部行为与保存钩子 |
 | `src/database/` | 通用分页查询、PostgreSQL 搜索转义、数据库错误和测试库连接保护 |
 | `src/shared/` | 与 HTTP、数据库和具体业务无关的共用分页参数及字段校验 |

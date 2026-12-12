@@ -11,7 +11,7 @@ use crate::{
     authentication::VerifiedSession,
     modules::users,
     views::{
-        pagination::{Page, Pagination},
+        pagination::{Page, Pagination, PaginationParams},
         parameters::{json_error, query_error, uuid_path},
         response::{ApiError, ApiResponse, NoData},
         users::{
@@ -27,10 +27,7 @@ pub const OPENAPI_TAG: &str = "用户管理";
     get, path = "/api/users", tag = OPENAPI_TAG, summary = "分页查询用户",
     description = "按创建时间倒序返回未删除用户。管理员仅能查询普通用户。",
     security(("bearer_auth" = [])),
-    params(UserFilters,
-        ("page" = Option<u64>, Query, description = "页码，省略或传空白时默认 1"),
-        ("page_size" = Option<u64>, Query, description = "每页条数，省略或传空白时默认 20，最大 100")
-    ),
+    params(UserFilters, PaginationParams),
     responses(
         (status = 200, description = "查询成功", body = ApiResponse<Page<UserResponse>>),
         (status = 400, description = "筛选或分页参数无效", body = ApiResponse<NoData>),

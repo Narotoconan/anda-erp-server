@@ -1,6 +1,6 @@
 use validator::Validate;
 
-use crate::shared::validation::{append_field_issues, no_nul, trim_in_place};
+use crate::shared::validation::{append_field_issues, no_nul, normalize_optional_text};
 
 use super::error::{GoodsError, GoodsResult};
 
@@ -12,10 +12,7 @@ struct Remark {
 
 pub(super) fn normalize_remark(remark: Option<String>) -> GoodsResult<Option<String>> {
     let input = Remark {
-        remark: remark.and_then(|mut value| {
-            trim_in_place(&mut value);
-            (!value.is_empty()).then_some(value)
-        }),
+        remark: normalize_optional_text(remark),
     };
     if let Err(errors) = input.validate() {
         let mut issues = Vec::new();

@@ -1,58 +1,29 @@
 use std::time::Duration;
 
 use anda_erp_api::app::App;
-use axum::http::header;
-use loco_rs::{app::AppContext, testing::prelude::*, TestServer};
+use loco_rs::{testing::prelude::*, TestServer};
 use sea_orm::{ConnectionTrait, DbBackend, Statement, TransactionTrait};
 use serde_json::{json, Value};
 use serial_test::serial;
 use uuid::Uuid;
 
-use super::{assert_api_error, insert_user, login, PASSWORD};
+use super::{
+    assert_api_error,
+    support::{self, id, ids, root, token, uri, CATEGORIES},
+};
 
-const CATEGORIES: &str = "/api/goods-categories";
 const OPTIONS: &str = "/api/goods-categories/options";
 
-async fn token(server: &TestServer, ctx: &AppContext, username: &str, role: &str) -> String {
-    insert_user(ctx, username, role).await;
-    login!(server, username, PASSWORD)
-}
-
-fn id(node: &Value) -> &str {
-    node["id"].as_str().unwrap()
-}
-
 fn detail(node: &Value) -> String {
-    format!("{CATEGORIES}/{}", id(node))
+    uri(CATEGORIES, node)
 }
 
 fn status_path(node: &Value) -> String {
     format!("{}/status", detail(node))
 }
 
-fn ids(nodes: &Value) -> Vec<&str> {
-    nodes.as_array().unwrap().iter().map(id).collect()
-}
-
 async fn create(server: &TestServer, token: &str, body: &Value) -> Value {
-    let response = server
-        .post(CATEGORIES)
-        .authorization_bearer(token)
-        .json(body)
-        .await;
-    assert_eq!(response.status_code(), 201, "{}", response.text());
-    let node = response.json::<Value>()["data"].clone();
-    response.assert_header(header::LOCATION, detail(&node));
-    node
-}
-
-async fn root(server: &TestServer, token: &str, name: &str) -> Value {
-    create(
-        server,
-        token,
-        &json!({"name": name, "node_type": "category", "parent_id": null}),
-    )
-    .await
+    support::create(server, token, CATEGORIES, body).await
 }
 
 async fn goods(
@@ -74,15 +45,7 @@ async fn goods(
 }
 
 async fn set_status(server: &TestServer, token: &str, node: &Value, status: &str) -> Value {
-    let response = server
-        .put(&status_path(node))
-        .authorization_bearer(token)
-        .json(&json!({"status": status}))
-        .await;
-    assert_eq!(response.status_code(), 200, "{}", response.text());
-    let data = response.json::<Value>()["data"].clone();
-    assert_eq!(data["status"], status);
-    data
+    support::set_status(server, token, CATEGORIES, node, status).await
 }
 
 #[tokio::test]

@@ -1,8 +1,5 @@
-use std::time::Duration;
-
 use anda_erp_api::app::App;
-use axum::http::header;
-use loco_rs::{app::AppContext, testing::prelude::*, TestServer};
+use loco_rs::{testing::prelude::*, TestServer};
 use sea_orm::{ConnectionTrait, DbBackend, Statement, TransactionTrait};
 use serde_json::{json, Value};
 use serial_test::serial;
@@ -10,92 +7,16 @@ use uuid::Uuid;
 
 use crate::support::AccountRow;
 
-use super::{assert_api_error, insert_user, login, PASSWORD};
+use super::{
+    assert_api_error,
+    support::{
+        brand, combination, create, get, id, ids, leaf, root, set_status, token, uri,
+        wait_for_blocked_queries, BRANDS, CATEGORIES, GOODS,
+    },
+};
 
-const GOODS: &str = "/api/goods";
 const SEARCH: &str = "/api/goods/search";
 const OPTIONS: &str = "/api/goods/options";
-const BRANDS: &str = "/api/brands";
-const CATEGORIES: &str = "/api/goods-categories";
-
-pub(super) async fn token(
-    server: &TestServer,
-    ctx: &AppContext,
-    username: &str,
-    role: &str,
-) -> String {
-    insert_user(ctx, username, role).await;
-    login!(server, username, PASSWORD)
-}
-
-pub(super) fn id(record: &Value) -> &str {
-    record["id"].as_str().unwrap()
-}
-
-pub(super) fn uri(base: &str, record: &Value) -> String {
-    format!("{base}/{}", id(record))
-}
-
-pub(super) async fn create(server: &TestServer, token: &str, base: &str, input: &Value) -> Value {
-    let response = server
-        .post(base)
-        .authorization_bearer(token)
-        .json(input)
-        .await;
-    assert_eq!(response.status_code(), 201, "{}", response.text());
-    let data = response.json::<Value>()["data"].take();
-    response.assert_header(header::LOCATION, uri(base, &data));
-    data
-}
-
-pub(super) async fn brand(server: &TestServer, admin: &str, name: &str) -> Value {
-    create(server, admin, BRANDS, &json!({"name": name})).await
-}
-
-pub(super) async fn leaf(server: &TestServer, admin: &str, root: &Value, name: &str) -> Value {
-    create(
-        server,
-        admin,
-        CATEGORIES,
-        &json!({"name": name, "node_type": "goods", "parent_id": id(root), "stat_unit": "具"}),
-    )
-    .await
-}
-
-pub(super) async fn root(server: &TestServer, admin: &str) -> Value {
-    create(
-        server,
-        admin,
-        CATEGORIES,
-        &json!({"name": "消防物资", "node_type": "category", "parent_id": null}),
-    )
-    .await
-}
-
-pub(super) fn combination(brand: &Value, node: &Value) -> Value {
-    json!({"brand_id": id(brand), "goods_category_id": id(node)})
-}
-
-pub(super) async fn set_status(
-    server: &TestServer,
-    admin: &str,
-    base: &str,
-    record: &Value,
-    status: &str,
-) {
-    let response = server
-        .put(&format!("{}/status", uri(base, record)))
-        .authorization_bearer(admin)
-        .json(&json!({"status":status}))
-        .await;
-    response.assert_status_ok();
-    if base == GOODS {
-        assert_eq!(
-            response.json::<Value>(),
-            json!({"code":0,"message":"设置成功","data":null})
-        );
-    }
-}
 
 async fn search(server: &TestServer, token: &str, path: &str, filters: &Value) -> Value {
     let response = server
@@ -108,16 +29,7 @@ async fn search(server: &TestServer, token: &str, path: &str, filters: &Value) -
 }
 
 async fn detail(server: &TestServer, token: &str, goods: &Value) -> Value {
-    let response = server
-        .get(&uri(GOODS, goods))
-        .authorization_bearer(token)
-        .await;
-    response.assert_status_ok();
-    response.json::<Value>()["data"].take()
-}
-
-pub(super) fn ids(items: &Value) -> Vec<&str> {
-    items.as_array().unwrap().iter().map(id).collect()
+    get(server, token, &uri(GOODS, goods)).await
 }
 
 async fn stored(db: &impl ConnectionTrait, goods: &Value) -> Value {
@@ -133,44 +45,13 @@ async fn stored(db: &impl ConnectionTrait, goods: &Value) -> Value {
     .unwrap()
 }
 
-pub(super) async fn wait_for_blocked_queries(
-    db: &impl ConnectionTrait,
-    fragment: &str,
-    lock: &str,
-    count: i64,
-) {
-    tokio::time::timeout(Duration::from_secs(8), async {
-        loop {
-            let waiting: i64 = db
-                .query_one_raw(Statement::from_sql_and_values(
-                    DbBackend::Postgres,
-                    "SELECT count(*) AS waiting FROM pg_stat_activity
-                     WHERE datname = current_database() AND wait_event_type = 'Lock'
-                       AND position($1 IN query) > 0 AND ($2 = '' OR position($2 IN query) > 0)",
-                    [fragment.into(), lock.into()],
-                ))
-                .await
-                .unwrap()
-                .unwrap()
-                .try_get("", "waiting")
-                .unwrap();
-            if waiting == count {
-                break;
-            }
-            tokio::time::sleep(Duration::from_millis(10)).await;
-        }
-    })
-    .await
-    .unwrap_or_else(|_| panic!("expected {count} blocked queries matching {fragment} {lock}"));
-}
-
 #[tokio::test]
 #[serial]
 async fn searches_with_json_arrays_and_url_pagination() {
     request::<App, _, _>(|server, ctx| async move {
         let admin = token(&server, &ctx, "goods-admin", "admin").await;
         let reader = token(&server, &ctx, "goods-reader", "user").await;
-        let branch = root(&server, &admin).await;
+        let branch = root(&server, &admin, "消防物资").await;
         let extinguisher = leaf(&server, &admin, &branch, "手提式干粉灭火器").await;
         let hose = leaf(&server, &admin, &branch, "橡胶衬里消防水带").await;
         let lamp = leaf(&server, &admin, &branch, "消防应急照明灯").await;
@@ -263,7 +144,7 @@ async fn enforces_query_and_write_permissions_and_validates_request_fields() {
         let admin = token(&server, &ctx, "goods-admin", "admin").await;
         let reader = token(&server, &ctx, "goods-reader", "user").await;
         let super_admin = token(&server, &ctx, "goods-owner", "super_admin").await;
-        let branch = root(&server, &admin).await;
+        let branch = root(&server, &admin, "消防物资").await;
         let node = leaf(&server, &admin, &branch, "手提式灭火器").await;
         let brand = brand(&server, &admin, "甲牌").await;
         let input = combination(&brand, &node);
@@ -407,7 +288,7 @@ async fn enforces_query_and_write_permissions_and_validates_request_fields() {
 async fn preserves_original_associations_and_rolls_back_conflicting_edits() {
     request::<App, _, _>(|server, ctx| async move {
         let admin = token(&server, &ctx, "goods-admin", "admin").await;
-        let branch = root(&server, &admin).await;
+        let branch = root(&server, &admin, "消防物资").await;
         let node = leaf(&server, &admin, &branch, "手提式灭火器").await;
         let other = leaf(&server, &admin, &branch, "推车式灭火器").await;
         let old_brand_name = "测试消防器材有限公司";
@@ -483,7 +364,7 @@ async fn preserves_original_associations_and_rolls_back_conflicting_edits() {
 async fn preserves_stable_identity_across_state_changes_and_recreation() {
     request::<App, _, _>(|server, ctx| async move {
         let admin = token(&server, &ctx, "goods-admin", "admin").await;
-        let branch = root(&server, &admin).await;
+        let branch = root(&server, &admin, "消防物资").await;
         let node = leaf(&server, &admin, &branch, "橡胶消防水带").await;
         let brand = brand(&server, &admin, "甲牌").await;
         let input = combination(&brand, &node);
@@ -554,7 +435,7 @@ async fn preserves_stable_identity_across_state_changes_and_recreation() {
 async fn serializes_creation_edits_and_state_changes() {
     request::<App, _, _>(|server, ctx| async move {
         let admin = token(&server, &ctx, "goods-admin", "admin").await;
-        let branch = root(&server, &admin).await;
+        let branch = root(&server, &admin, "消防物资").await;
         let node = leaf(&server, &admin, &branch, "手提式灭火器").await;
         let other = leaf(&server, &admin, &branch, "推车式灭火器").await;
         let brand = brand(&server, &admin, "甲牌").await;
@@ -596,7 +477,7 @@ async fn serializes_creation_edits_and_state_changes() {
 async fn reenable_and_delete_follow_the_goods_row_lock_in_both_orders() {
     request::<App, _, _>(|server, ctx| async move {
         let admin = token(&server, &ctx, "goods-admin", "admin").await;
-        let branch = root(&server, &admin).await;
+        let branch = root(&server, &admin, "消防物资").await;
         let brand = brand(&server, &admin, "甲牌").await;
         for enable_first in [true, false] {
             let node = leaf(&server, &admin, &branch, &format!("消防灯-{enable_first}")).await;
@@ -651,7 +532,7 @@ async fn reenable_and_delete_follow_the_goods_row_lock_in_both_orders() {
 async fn upstream_state_changes_and_creation_follow_the_reference_locks() {
     request::<App, _, _>(|server, ctx| async move {
         let admin = token(&server, &ctx, "goods-admin", "admin").await;
-        let branch = root(&server, &admin).await;
+        let branch = root(&server, &admin, "消防物资").await;
         for (table, upstream_path, conflict) in [
             ("brands", BRANDS, 40916),
             ("goods_categories", CATEGORIES, 40917),

@@ -1,6 +1,8 @@
 use validator::Validate;
 
-use crate::shared::validation::{append_field_issues, no_nul, trim_in_place, FieldIssue};
+use crate::shared::validation::{
+    append_field_issues, no_nul, normalize_optional_text, trim_in_place, FieldIssue,
+};
 
 use super::{
     error::{BrandError, BrandResult},
@@ -47,12 +49,6 @@ pub(super) fn normalize_update(mut input: UpdateBrand) -> BrandResult<UpdateBran
         remark: input.remark.as_ref().and_then(|remark| remark.as_deref()),
     })?;
     Ok(input)
-}
-
-fn normalize_optional_text(value: Option<String>) -> Option<String> {
-    let mut value = value?;
-    trim_in_place(&mut value);
-    (!value.is_empty()).then_some(value)
 }
 
 fn validate(fields: &BrandFields<'_>) -> BrandResult<()> {

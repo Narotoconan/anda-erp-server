@@ -8,7 +8,7 @@ use serde_json::{json, Value};
 use serial_test::serial;
 use uuid::Uuid;
 
-use super::{assert_api_error, insert_user, login, PASSWORD};
+use super::{assert_api_error, support};
 
 #[derive(FromQueryResult)]
 struct BrandRow {
@@ -37,10 +37,8 @@ impl BrandRow {
 async fn manages_brands_and_reuses_only_deleted_names() {
     request::<App, _, _>(|server, ctx| async move {
         assert_api_error!(server.get("/api/brands").await, 401, 40102);
-        insert_user(&ctx, "brand-admin", "admin").await;
-        insert_user(&ctx, "brand-reader", "user").await;
-        let admin = login!(server, "brand-admin", PASSWORD);
-        let reader = login!(server, "brand-reader", PASSWORD);
+        let admin = support::token(&server, &ctx, "brand-admin", "admin").await;
+        let reader = support::token(&server, &ctx, "brand-reader", "user").await;
 
         let first = server
             .post("/api/brands")
@@ -272,8 +270,7 @@ async fn manages_brands_and_reuses_only_deleted_names() {
 #[serial]
 async fn validates_brand_fields_and_preserves_omitted_patch_fields() {
     request::<App, _, _>(|server, ctx| async move {
-        insert_user(&ctx, "brand-root", "super_admin").await;
-        let token = login!(server, "brand-root", PASSWORD);
+        let token = support::token(&server, &ctx, "brand-root", "super_admin").await;
         for (body, message) in [
             (json!({}), "name 为必填项"),
             (
@@ -380,8 +377,7 @@ async fn validates_brand_fields_and_preserves_omitted_patch_fields() {
 #[serial]
 async fn keeps_company_names_unique_among_undeleted_brands() {
     request::<App, _, _>(|server, ctx| async move {
-        insert_user(&ctx, "brand-admin", "admin").await;
-        let token = login!(server, "brand-admin", PASSWORD);
+        let token = support::token(&server, &ctx, "brand-admin", "admin").await;
         let (a, b) = tokio::join!(
             server
                 .post("/api/brands")
@@ -459,8 +455,7 @@ async fn keeps_company_names_unique_among_undeleted_brands() {
 #[serial]
 async fn enforces_brand_invariants_during_concurrent_requests() {
     request::<App, _, _>(|server, ctx| async move {
-        insert_user(&ctx, "brand-root", "super_admin").await;
-        let token = login!(server, "brand-root", PASSWORD);
+        let token = support::token(&server, &ctx, "brand-root", "super_admin").await;
         let (a, b) = tokio::join!(
             server
                 .post("/api/brands")

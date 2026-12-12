@@ -8,6 +8,7 @@ mod openapi;
 mod sku_defaults;
 mod skus;
 mod suppliers;
+mod support;
 mod users;
 mod validation;
 

@@ -142,7 +142,8 @@ HTTP 状态码表示请求结果。客户端用 `code` 判断业务分支，用 
 
 ## 分页
 
-分页列表接口使用 `Pagination` 提取查询参数并转换为 `PageRequest`，使用
+分页列表接口在 OpenAPI 的 `params(...)` 中引用 `PaginationParams` 声明分页参数。
+运行时由 `Pagination` 提取同一组参数并转换为 `PageRequest`，使用
 `ApiResponse<Page<T>>` 返回分页结果。参数无效时返回 HTTP `400` 和 `code: 40002`。
 [HTTP 分页](../src/views/pagination.rs) · [分页参数](../src/shared/pagination.rs)
 

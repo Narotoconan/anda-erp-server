@@ -13,6 +13,13 @@ pub fn trim_in_place(value: &mut String) {
     }
 }
 
+/// 去掉首尾空白，空字符串按未填写处理。
+pub fn normalize_optional_text(value: Option<String>) -> Option<String> {
+    let mut value = value?;
+    trim_in_place(&mut value);
+    (!value.is_empty()).then_some(value)
+}
+
 #[derive(Debug, Clone, Copy)]
 pub struct FieldIssue {
     pub field: &'static str,

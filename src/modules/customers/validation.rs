@@ -1,6 +1,8 @@
 use validator::Validate;
 
-use crate::shared::validation::{append_field_issues, trim_in_place, FieldIssue};
+use crate::shared::validation::{
+    append_field_issues, normalize_optional_text, trim_in_place, FieldIssue,
+};
 
 use super::{
     error::{CustomerError, CustomerResult},
@@ -16,13 +18,7 @@ pub(super) fn normalize(mut details: CustomerDetails) -> CustomerResult<Customer
             &mut contact.description,
             &mut contact.contact_info,
         ] {
-            *field = field
-                .take()
-                .map(|mut value| {
-                    trim_in_place(&mut value);
-                    value
-                })
-                .filter(|value| !value.is_empty());
+            *field = normalize_optional_text(field.take());
         }
         contact.name.is_some() || contact.description.is_some() || contact.contact_info.is_some()
     });

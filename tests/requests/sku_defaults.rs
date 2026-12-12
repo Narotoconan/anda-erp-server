@@ -7,16 +7,11 @@ use uuid::Uuid;
 
 use super::{
     assert_api_error,
-    goods::{
-        brand, combination, create, id, leaf, root, set_status, token, uri,
-        wait_for_blocked_queries,
+    support::{
+        brand, combination, create, get, id, leaf, root, set_status, token, uri,
+        wait_for_blocked_queries, CATEGORIES, GOODS, SKUS,
     },
-    skus::get,
 };
-
-const CATEGORIES: &str = "/api/goods-categories";
-const GOODS: &str = "/api/goods";
-const SKUS: &str = "/api/skus";
 
 async fn set_defaults(server: &TestServer, admin: &str, node: &Value, defaults: Value) -> Value {
     let response = server
@@ -37,7 +32,7 @@ async fn goods_skus(server: &TestServer, token: &str, goods: &Value) -> Value {
 async fn copies_defaults_only_on_creation_and_keeps_each_archives_skus_independent() {
     request::<App, _, _>(|server, ctx| async move {
         let admin = token(&server, &ctx, "sku-admin", "admin").await;
-        let branch = root(&server, &admin).await;
+        let branch = root(&server, &admin, "消防物资").await;
         let node = leaf(&server, &admin, &branch, "手提式干粉灭火器").await;
         let old_brand = brand(&server, &admin, "原档案品牌").await;
         let old = create(&server, &admin, GOODS, &combination(&old_brand, &node)).await;
@@ -171,7 +166,7 @@ async fn validates_default_specs_and_uses_category_permissions() {
     request::<App, _, _>(|server, ctx| async move {
         let admin = token(&server, &ctx, "sku-admin", "admin").await;
         let reader = token(&server, &ctx, "sku-reader", "user").await;
-        let branch = root(&server, &admin).await;
+        let branch = root(&server, &admin, "消防物资").await;
         let branch_with_default = json!({
             "name":"其他目录", "node_type":"category", "parent_id":null,
             "default_skus":[{"name":"4kg"}],
@@ -276,7 +271,7 @@ async fn validates_default_specs_and_uses_category_permissions() {
 async fn default_edit_and_archive_creation_observe_the_category_row_lock_in_both_orders() {
     request::<App, _, _>(|server, ctx| async move {
         let admin = token(&server, &ctx, "sku-admin", "admin").await;
-        let branch = root(&server, &admin).await;
+        let branch = root(&server, &admin, "消防物资").await;
         let brand = brand(&server, &admin, "安达").await;
         for create_first in [true, false] {
             let node = leaf(&server, &admin, &branch, &format!("灭火器-{create_first}")).await;
@@ -347,7 +342,7 @@ async fn default_edit_and_archive_creation_observe_the_category_row_lock_in_both
 async fn rolls_back_the_archive_and_all_copies_when_a_default_insert_fails() {
     request::<App, _, _>(|server, ctx| async move {
         let admin = token(&server, &ctx, "sku-admin", "admin").await;
-        let branch = root(&server, &admin).await;
+        let branch = root(&server, &admin, "消防物资").await;
         let node = leaf(&server, &admin, &branch, "干粉灭火器").await;
         set_defaults(
             &server,

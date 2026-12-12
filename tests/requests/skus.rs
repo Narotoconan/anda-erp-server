@@ -7,18 +7,14 @@ use uuid::Uuid;
 
 use super::{
     assert_api_error,
-    goods::{
-        brand, combination, create, id, ids, leaf, root, set_status, token, uri,
-        wait_for_blocked_queries,
+    support::{
+        brand, combination, create, get, id, ids, leaf, root, set_status, token, uri,
+        wait_for_blocked_queries, CATEGORIES, GOODS, SKUS,
     },
 };
 
-const GOODS: &str = "/api/goods";
-const CATEGORIES: &str = "/api/goods-categories";
-const SKUS: &str = "/api/skus";
-
 async fn archive(server: &TestServer, admin: &str, brand_name: &str) -> Value {
-    let branch = root(server, admin).await;
+    let branch = root(server, admin, "消防物资").await;
     let node = leaf(server, admin, &branch, "消防水带").await;
     let brand = brand(server, admin, brand_name).await;
     create(server, admin, GOODS, &combination(&brand, &node)).await
@@ -32,12 +28,6 @@ fn sku_input(goods: &Value, name: &str, model: Option<&str>) -> Value {
         "name": name,
         "model": model,
     })
-}
-
-pub(super) async fn get(server: &TestServer, token: &str, path: &str) -> Value {
-    let response = server.get(path).authorization_bearer(token).await;
-    response.assert_status_ok();
-    response.json::<Value>()["data"].take()
 }
 
 async fn stored(db: &impl ConnectionTrait, sku: &Value) -> Value {
@@ -653,7 +643,7 @@ async fn requires_a_valid_session_and_an_admin_for_writes() {
 async fn first_sku_and_archive_reassignment_follow_the_goods_row_lock() {
     request::<App, _, _>(|server, ctx| async move {
         let admin = token(&server, &ctx, "sku-admin", "admin").await;
-        let branch = root(&server, &admin).await;
+        let branch = root(&server, &admin, "消防物资").await;
         let brand = brand(&server, &admin, "安达").await;
         for create_first in [true, false] {
             let old_node = leaf(&server, &admin, &branch, &format!("原节点-{create_first}")).await;

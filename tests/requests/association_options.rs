@@ -5,7 +5,7 @@ use serde_json::{json, Value};
 use serial_test::serial;
 use uuid::Uuid;
 
-use super::{assert_api_error, insert_user, login, PASSWORD};
+use super::{assert_api_error, support};
 
 async fn insert_option(
     db: &impl ConnectionTrait,
@@ -51,8 +51,7 @@ async fn lists_all_available_association_options_and_preserves_management_lists(
             ("options-admin", "admin"),
             ("options-super", "super_admin"),
         ] {
-            insert_user(&ctx, username, role).await;
-            tokens.push(login!(server, username, PASSWORD));
+            tokens.push(support::token(&server, &ctx, username, role).await);
         }
 
         for table in ["brands", "suppliers"] {

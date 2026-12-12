@@ -15,7 +15,7 @@ use crate::{
             CreateCustomerParams, CustomerFilters, CustomerListItem, CustomerOptionResponse,
             CustomerResponse, SetCustomerStatusParams, UpdateCustomerParams, CUSTOMER_FIELDS,
         },
-        pagination::{Page, Pagination},
+        pagination::{Page, Pagination, PaginationParams},
         parameters::{json_error, query_error, uuid_path},
         response::{ApiError, ApiResponse, NoData},
     },
@@ -27,10 +27,7 @@ pub const OPENAPI_TAG: &str = "客户管理";
     get, path = "/api/customers", tag = OPENAPI_TAG, summary = "分页查询客户",
     description = "按创建时间倒序返回未删除客户，默认包含启用和停用客户。联系人资料按原值返回。",
     security(("bearer_auth" = [])),
-    params(CustomerFilters,
-        ("page" = Option<u64>, Query, description = "页码，省略或传空白时默认 1"),
-        ("page_size" = Option<u64>, Query, description = "每页条数，省略或传空白时默认 20，最大 100")
-    ),
+    params(CustomerFilters, PaginationParams),
     responses(
         (status = 200, description = "查询成功", body = ApiResponse<Page<CustomerListItem>>),
         (status = 400, description = "筛选或分页参数无效", body = ApiResponse<NoData>),

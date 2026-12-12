@@ -3,7 +3,7 @@
 use axum::{extract::FromRequestParts, http::request::Parts};
 use loco_rs::prelude::Query;
 use serde::{de::Error, Deserialize, Deserializer, Serialize};
-use utoipa::ToSchema;
+use utoipa::{IntoParams, ToSchema};
 
 use crate::shared::pagination::PageRequest;
 
@@ -12,11 +12,16 @@ use super::{parameters::query_error, response::ApiError};
 #[derive(Debug)]
 pub struct Pagination(PageRequest);
 
-#[derive(Debug, Default, Deserialize)]
+#[derive(Debug, Default, Deserialize, IntoParams)]
 #[serde(default)]
-struct PaginationParams {
+#[into_params(parameter_in = Query)]
+pub struct PaginationParams {
+    /// 页码，省略或传空白时默认 1
+    #[param(default = json!(PageRequest::DEFAULT_PAGE), minimum = 1)]
     #[serde(deserialize_with = "deserialize_page_number")]
     page: Option<u64>,
+    /// 每页条数，省略或传空白时默认 20，最大 100
+    #[param(default = json!(PageRequest::DEFAULT_PAGE_SIZE), minimum = 1, maximum = 100)]
     #[serde(deserialize_with = "deserialize_page_number")]
     page_size: Option<u64>,
 }
