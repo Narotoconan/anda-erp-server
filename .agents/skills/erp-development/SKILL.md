@@ -1,11 +1,25 @@
 ---
 name: erp-development
-description: Develop and review Rust ERP backend features. Use for HTTP and CLI input validation, business use cases, data ownership, persistence, and cross-module transactions.
+description: Plan, document, implement and review Anda ERP features in Rust. Use for PRDs, interaction flows, backend designs, requirement changes, HTTP and CLI validation, data ownership, and cross-module transactions.
 ---
 
-# Rust ERP 后端开发
+# Anda ERP 需求设计与后端开发
 
-## 开发流程
+## 识别交付范围
+
+- 讨论方案时，用实际操作说明选择与代价。只要求文档时，交付约定的设计、关联条款和验收场景，不生成业务代码。已经明确要求实施时，沿用已确认决策，按变更范围更新文档和实现。
+- 从 [PRD 目录](../../../docs/prd.md) 定位条款、跨模块关系和既有验收。阅读受影响的入口、用例、查询和调用方，分清当前行为、目标行为与待确认事项。存在冲突时按 [变更与验收](../../../docs/prd.md#5-需求变更与验收) 处理。
+
+## 设计与评审
+
+按 [开发与文档规范](../../../docs/development.md) 选择所需文档与模板。小改动直接修订已有条款和场景。涉及多角色、多步骤或跨模块写入时，按需跟踪以下问题。
+
+1. 谁从哪里开始，完成一次操作需要输入哪些事实？用同一组示例走通成功、缺项、权限或状态变化、失败恢复，删去没有业务必要的步骤。
+2. 把可被多个入口观察的行为写进 PRD。交互说明用户看到和能做什么，后端设计说明用例、数据归属、事务和契约方案。引用同一条款和验收编号。
+3. 发生变更时，从入口追到写入和历史回读，再从验收场景倒查文档。特别验证失效前已保存与失效后新建、旧身份与同名重建、同一请求重试与第二次独立操作。
+4. 按 [文档检查](../../../docs/development.md#文档检查) 校验链接和示例，分别报告设计走查、实际运行验证和仍未验证的部分。
+
+## 后端实施
 
 1. 查看目标仓库的开发规则、依赖版本和框架接入方式。查清用例的实际入口、调用方、数据归属
    以及需要兼容的请求、响应和错误语义。使用框架生成器时，检查生成文件和运行入口的注册。

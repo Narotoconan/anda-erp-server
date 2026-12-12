@@ -75,6 +75,8 @@ cargo test --all-features --all
 
 ## 开发者入口
 
+新增或调整业务功能时，先查阅 [开发与文档规范](docs/development.md)，按需选择 [文档模板](docs/development.md#文档归属与命名) 和 [检查方法](docs/development.md#文档检查)。
+
 - `src/controllers/` 和 `src/views/` 提供 HTTP 处理函数、DTO、响应和接口声明。`src/http/` 注册 OpenAPI 并处理会话提取。
 - `src/modules/` 按业务组织用例、授权、事务和模块私有的 Repository。
 - `src/models/` 放置 SeaORM 生成实体、实体局部行为与保存钩子，`migration/` 管理数据库迁移。
