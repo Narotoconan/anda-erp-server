@@ -5,6 +5,7 @@ mod customers;
 mod goods;
 mod goods_categories;
 mod openapi;
+mod purchases;
 mod sku_defaults;
 mod skus;
 mod suppliers;

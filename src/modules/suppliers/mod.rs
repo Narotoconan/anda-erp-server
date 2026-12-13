@@ -3,6 +3,7 @@
 #![allow(clippy::redundant_pub_crate)]
 
 mod error;
+mod queries;
 mod repository;
 mod service;
 mod types;
@@ -14,3 +15,7 @@ pub(crate) use types::{
     SupplierContact, SupplierDetails, SupplierProfile, SupplierSearch, SupplierSource,
     SupplierStatus, UpdateSupplier,
 };
+
+pub(super) use queries::SUPPLY_SOURCES_SQL;
+pub(super) use repository::lock_references;
+pub mod supply;

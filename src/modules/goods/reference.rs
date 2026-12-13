@@ -19,3 +19,5 @@ pub(in crate::modules) async fn lock_live(
         .await?
         .map(|goods| goods.assignment()))
 }
+
+pub(in crate::modules) use super::repository::lock_references;

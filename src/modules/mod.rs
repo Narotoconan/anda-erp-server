@@ -15,3 +15,5 @@ pub struct AssociationOption {
     pub id: Uuid,
     pub name: String,
 }
+
+pub mod purchases;

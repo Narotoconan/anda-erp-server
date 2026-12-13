@@ -232,3 +232,45 @@ impl From<SupplierStatus> for DbStatus {
         }
     }
 }
+
+/// 只用于新增和更换供应商。保留原关联时由采购按原 ID 和快照继续办理。
+pub(in crate::modules) async fn lock_references(
+    tx: &DatabaseTransaction,
+    ids: Vec<Uuid>,
+) -> Result<std::collections::HashMap<Uuid, (String, bool)>, DbErr> {
+    let rows = live()
+        .filter(Column::Id.is_in(ids))
+        .order_by_asc(Column::Id)
+        .lock_shared()
+        .all(tx)
+        .await?;
+    Ok(rows
+        .into_iter()
+        .map(|m| (m.id, (m.name, m.status == DbStatus::Enabled)))
+        .collect())
+}
+
+/// 只写手工来源。并发提交相同规格时保留首次添加时间。
+pub(super) async fn add_manual_skus(
+    tx: &DatabaseTransaction,
+    supplier_id: Uuid,
+    codes: &std::collections::BTreeSet<String>,
+) -> Result<u64, DbErr> {
+    use crate::models::_entities::supplier_skus::{
+        ActiveModel as Supply, Column as Field, Entity as Supplies,
+    };
+    use sea_orm::sea_query::OnConflict;
+    let rows = codes.iter().map(|code| Supply {
+        supplier_id: Set(supplier_id),
+        sku_code: Set(code.clone()),
+        ..Default::default()
+    });
+    Supplies::insert_many(rows)
+        .on_conflict(
+            OnConflict::columns([Field::SupplierId, Field::SkuCode])
+                .do_nothing()
+                .to_owned(),
+        )
+        .exec_without_returning(tx)
+        .await
+}

@@ -23,6 +23,7 @@ const GOODS_QUERIES: &str = "modules/goods/queries.rs";
 const GOODS_MODEL: &str = "models/goods.rs";
 const GOODS_CATEGORY_REPOSITORY: &str = "modules/goods_categories/repository.rs";
 const GOODS_CATEGORY_MODEL: &str = "models/goods_categories.rs";
+const PURCHASE_REPOSITORY: &str = "modules/purchases/repository.rs";
 const SKU_REPOSITORY: &str = "modules/skus/repository.rs";
 const SKU_QUERIES: &str = "modules/skus/queries.rs";
 const SKU_MODEL: &str = "models/skus.rs";
@@ -251,6 +252,11 @@ impl Checker<'_> {
                         | "goods_categories"
                         | "skus"
                         | "suppliers"
+                        | "purchases"
+                        | "purchase_orders"
+                        | "purchase_lines"
+                        | "purchase_supplier_reviews"
+                        | "supplier_skus"
                 ) && matches!(name.as_str(), "Entity" | "ActiveModel" | "Model" | "Column") =>
             {
                 Some(table.as_str())
@@ -279,7 +285,14 @@ impl Checker<'_> {
                 | (GOODS_REPOSITORY, "goods")
                 | (GOODS_CATEGORY_REPOSITORY, "goods_categories")
                 | (SKU_REPOSITORY, "skus")
-                | (SUPPLIER_REPOSITORY, "suppliers") => true,
+                | (SUPPLIER_REPOSITORY, "suppliers" | "supplier_skus")
+                | (
+                    PURCHASE_REPOSITORY,
+                    "purchases"
+                    | "purchase_orders"
+                    | "purchase_lines"
+                    | "purchase_supplier_reviews",
+                ) => true,
                 (USER_MODEL, "users")
                 | (BRAND_MODEL, "brands")
                 | (CUSTOMER_MODEL, "customers")
@@ -472,6 +485,8 @@ fn detects_direct_grouped_aliased_and_reexported_boundary_crossings() {
         (USER_REPOSITORY, "use crate::models::_entities::users::Entity as Accounts; pub(crate) use Accounts as Alias;"),
         (USER_REPOSITORY, "use crate::models::_entities::brands::Entity;"),
         (BRAND_REPOSITORY, "use crate::models::_entities::suppliers::Entity;"),
+        (PURCHASE_REPOSITORY, "use crate::models::_entities::supplier_skus::ActiveModel;"),
+        (SUPPLIER_REPOSITORY, "use crate::models::_entities::purchase_lines::Model;"),
         ("controllers/goods_categories.rs", "use crate::models::_entities::goods_categories::Entity;"),
         ("controllers/customers.rs", "use crate::models::_entities::customers::Entity;"),
         (SUPPLIER_REPOSITORY, "use crate::models::_entities::sea_orm_active_enums::CustomerType;"),

@@ -14,3 +14,5 @@ pub(crate) use types::{
     CustomerContact, CustomerDetails, CustomerOption, CustomerProfile, CustomerSearch,
     CustomerStatus, CustomerType, UpdateCustomer,
 };
+
+pub(super) use repository::lock_reference;

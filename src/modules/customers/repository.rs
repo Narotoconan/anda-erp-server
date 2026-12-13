@@ -222,3 +222,15 @@ impl From<CustomerStatus> for DbStatus {
         }
     }
 }
+
+pub(in crate::modules) async fn lock_reference(
+    tx: &DatabaseTransaction,
+    id: Uuid,
+) -> Result<Option<bool>, DbErr> {
+    Ok(Entity::find_by_id(id)
+        .filter(Column::DeletedAt.is_null())
+        .lock_shared()
+        .one(tx)
+        .await?
+        .map(|row| row.status == DbStatus::Enabled))
+}

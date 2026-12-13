@@ -81,6 +81,7 @@ impl Hooks for App {
 
     fn routes(_ctx: &AppContext) -> AppRoutes {
         AppRoutes::with_default_routes() // 在下方注册控制器路由
+            .add_route(controllers::purchases::routes())
             .add_route(controllers::skus::routes())
             .add_route(controllers::goods::routes())
             .add_route(controllers::customers::routes())
@@ -106,10 +107,19 @@ impl Hooks for App {
     async fn truncate(ctx: &AppContext) -> Result<()> {
         use crate::models::_entities::{
             brands::Entity as Brand, customers::Entity as Customer, goods::Entity as Goods,
-            goods_categories::Entity as GoodsCategory, skus::Entity as Sku,
-            suppliers::Entity as Supplier, users::Entity as User,
+            goods_categories::Entity as GoodsCategory, purchase_lines::Entity as PurchaseLines,
+            purchase_orders::Entity as PurchaseOrders,
+            purchase_supplier_reviews::Entity as PurchaseSupplierReviews,
+            purchases::Entity as Purchases, skus::Entity as Sku,
+            supplier_skus::Entity as SupplierSkus, suppliers::Entity as Supplier,
+            users::Entity as User,
         };
 
+        truncate_table(&ctx.db, Purchases).await?;
+        truncate_table(&ctx.db, PurchaseOrders).await?;
+        truncate_table(&ctx.db, PurchaseLines).await?;
+        truncate_table(&ctx.db, PurchaseSupplierReviews).await?;
+        truncate_table(&ctx.db, SupplierSkus).await?;
         truncate_table(&ctx.db, Sku).await?;
         truncate_table(&ctx.db, Goods).await?;
         truncate_table(&ctx.db, GoodsCategory).await?;

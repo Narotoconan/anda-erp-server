@@ -197,6 +197,22 @@ pub async fn get_by_code(db: &impl ConnectionTrait, code: &str) -> SkuResult<Sku
         .ok_or(SkuError::NotFound)
 }
 
+pub(super) async fn availability(
+    tx: &sea_orm::DatabaseTransaction,
+    codes: Vec<String>,
+) -> Result<std::collections::HashMap<String, bool>, DbErr> {
+    let rows = profiles()
+        .filter(Column::Code.is_in(codes))
+        .filter(Column::DeletedAt.is_null())
+        .into_model::<SkuRow>()
+        .all(tx)
+        .await?;
+    Ok(rows
+        .into_iter()
+        .map(|row| (row.code, row.available_for_new_reference))
+        .collect())
+}
+
 #[cfg(test)]
 mod tests {
     use loco_rs::testing::prelude::boot_test;

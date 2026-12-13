@@ -23,6 +23,12 @@ async fn documents_the_same_pagination_contract_for_all_paginated_routes() {
             ("get", "/api/customers"),
             ("post", "/api/goods/search"),
             ("get", "/api/skus"),
+            ("get", "/api/purchases"),
+            ("get", "/api/purchase-orders"),
+            ("get", "/api/purchase-supplier-candidates"),
+            ("get", "/api/purchase-price-history"),
+            ("get", "/api/suppliers/{id}/reviews"),
+            ("get", "/api/suppliers/{id}/skus"),
         ] {
             let parameters = document["paths"][path][method]["parameters"]
                 .as_array()
@@ -593,6 +599,67 @@ async fn serves_swagger_ui_and_the_auth_contract() {
         assert!(create["201"]["headers"]["Location"].is_object());
         assert_eq!(create["400"]["content"]["application/json"]["example"]["code"], 40002);
         assert!(create.get("409").is_none());
+    })
+    .await;
+}
+
+#[tokio::test]
+#[serial]
+async fn documents_purchase_operations_and_draft_creation() {
+    request::<App, _, _>(|server, _| async move {
+        let doc = server.get("/api-docs/openapi.json").await.json::<Value>();
+        let paths = &doc["paths"];
+        for (method, path) in [
+            ("get", "/api/purchases"),
+            ("post", "/api/purchases"),
+            ("get", "/api/purchases/{id}"),
+            ("put", "/api/purchases/{id}"),
+            ("get", "/api/purchases/{id}/preview"),
+            ("post", "/api/purchases/{id}/confirmations"),
+            ("get", "/api/purchase-orders"),
+            ("get", "/api/purchase-orders/{id}"),
+            ("put", "/api/purchase-orders/{id}/review"),
+            ("get", "/api/suppliers/{id}/rating"),
+            ("post", "/api/purchase-supplier-matches/search"),
+            ("get", "/api/purchase-supplier-candidates"),
+            ("get", "/api/purchase-price-history"),
+            ("get", "/api/suppliers/{id}/reviews"),
+            ("get", "/api/suppliers/{id}/skus"),
+            ("post", "/api/suppliers/{id}/skus"),
+        ] {
+            let op = &paths[path][method];
+            assert_eq!(
+                op["security"],
+                json!([{"bearer_auth":[]}]),
+                "{method} {path}"
+            );
+            let success = if (method, path) == ("post", "/api/purchases") {
+                "201"
+            } else {
+                "200"
+            };
+            for status in [success, "400", "401"] {
+                assert!(
+                    op["responses"][status].is_object(),
+                    "{method} {path} {status}"
+                );
+            }
+        }
+        let create = &paths["/api/purchases"]["post"];
+        assert!(create["parameters"].as_array().is_none_or(Vec::is_empty));
+        assert!(create["responses"].get("200").is_none());
+        assert!(create["requestBody"]["content"]["application/json"].is_object());
+        assert!(paths["/api/purchase-orders/{id}/review"]["put"]["responses"]["403"].is_object());
+        assert_eq!(
+            doc["components"]["schemas"]["ReviewInput"]["properties"]["comment"]["maxLength"],
+            500
+        );
+        let filters = paths["/api/suppliers/{id}/reviews"]["get"]["parameters"]
+            .as_array()
+            .unwrap();
+        for name in ["score", "only_commented", "sku_code"] {
+            assert!(filters.iter().any(|param| param["name"] == name));
+        }
     })
     .await;
 }

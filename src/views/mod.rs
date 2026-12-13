@@ -14,3 +14,5 @@ pub mod response;
 pub mod skus;
 pub mod suppliers;
 pub mod users;
+
+pub mod purchases;

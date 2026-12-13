@@ -152,3 +152,28 @@ impl From<SkuStatus> for DbStatus {
         }
     }
 }
+
+/// 归属固定。只复核首轮找到的编号，避免并发新建的规格绕过所属货物的行锁。
+pub(in crate::modules) async fn lock_availability(
+    tx: &DatabaseTransaction,
+    requested: &[String],
+) -> Result<std::collections::HashMap<String, bool>, DbErr> {
+    use sea_orm::QueryOrder;
+    let (codes, ids): (Vec<String>, Vec<Uuid>) = Entity::find()
+        .filter(Column::Code.is_in(requested.iter().cloned()))
+        .select_only()
+        .columns([Column::Code, Column::GoodsId])
+        .into_tuple::<(String, Uuid)>()
+        .all(tx)
+        .await?
+        .into_iter()
+        .unzip();
+    crate::modules::goods::reference::lock_references(tx, ids).await?;
+    Entity::find()
+        .filter(Column::Code.is_in(codes.iter().cloned()))
+        .order_by_asc(Column::Code)
+        .lock_shared()
+        .all(tx)
+        .await?;
+    super::queries::availability(tx, codes).await
+}

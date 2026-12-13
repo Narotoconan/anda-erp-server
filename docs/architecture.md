@@ -90,11 +90,16 @@ Entity 使用具体路径，仅在所属 Repository、Model 及登记的例外�
 | `skus`、`goods`、`brands`、`goods_categories` 的查询列及规格型号、货物状态枚举 | `src/modules/skus/queries.rs` | 规格型号只读联查。管理查询只读未删除规格型号，按原编号回读包含软删除的规格型号和原档案 |
 | `skus` 的 `ActiveModel` | `src/models/skus.rs` | 生成 UUIDv7 并维护更新时间 |
 | `skus` 的 `Entity` | `src/app.rs` 的 `App::truncate` | Loco 清表 |
+| `purchases`、`purchase_lines`、`purchase_orders`、`purchase_supplier_reviews` | `src/modules/purchases/repository.rs` | 采购模块持有，负责草稿、批量归单与校验、评价 |
+| `supplier_skus` | `src/modules/suppliers/repository.rs` | 供应商持有，仅写入手动添加的规格 |
+| 采购主表、明细、订单、评价及 `supplier_skus`、`suppliers`、`skus`、`goods`、`brands`、`goods_categories`、`users`（仅评价人 ID 和昵称） | `src/modules/purchases/queries.rs` | 原生 SQL 只读联查，批量比价、按采购单汇总供应商评分及回读原单和评论。三种角色通过会话校验后可查成本，不能向公共选项返回价格 |
+| `supplier_skus`、`purchases`、`purchase_lines`、`skus`、`goods`、`brands`、`goods_categories` | `src/modules/suppliers/queries.rs` | 原生 SQL 合并手动记录和已确认明细，供采购匹配复用。三种角色可查供应货物及来源，保留原档案状态 |
+| 上述四张采购表与 `supplier_skus` 的 `Entity` | `src/app.rs` 的 `App::truncate` | Loco 清表 |
 
 品牌与供应商模块分别拥有 `brands` 和 `suppliers` 的业务读写。各自的编号由 PostgreSQL 序列分配，
 名称使用按小写值比较、仅涵盖未删除记录的唯一索引。品牌企业名称有独立的同类索引，只涵盖已填写的记录。
 软删除通过 `deleted_at` 标记。
-接入货物和采购模块时，按 PRD 核对关联校验、既有引用和单据快照的规则。 [4 跨模块关联](prd/module-relations.md)
+采购明细在关联供应商时保存名称快照。手动供货记录按供应商 ID 和 SKU 编号唯一，查询时与已确认采购历史合并去重。 [4 跨模块关联](prd/module-relations.md)
 
 客户模块拥有 `customers` 的业务读写。数据库为客户分配独立序列编码，只对未删除的单位客户
 按名称小写值检查重名。联系人存为 JSONB 数组。 [3.6 客户管理](prd/customers.md)
@@ -154,6 +159,8 @@ HTTP 建号使用经过验签的会话，在写事务内复核操作者和可分
 
 新建货物档案时，货物用例按品牌、货物节点的顺序取共享行锁，从锁定的节点读取默认规格。货物档案写入后，由规格型号模块使用同一事务生成编号和记录。类目清单修改与建档读取竞争同一类目行。 [4.6.4 货物节点的默认规格](prd/module-relations.md#464-货物节点的默认规格)
 
+采购三种角色均可经办。写入事务先用 `validate_session_for_write` 保护账号，新建时在同一事务保存采购主记录和全部明细。编辑、确认和评价锁定采购主记录。新增档案引用再按客户、货物、规格、供应商顺序加共享锁，同类按稳定键排序。确认时对已保存的原行取快照并归单，提交后供货查询即可读到该次采购。手动添加供货范围沿用 `admin_write`。详见 [采购写入顺序](design/purchases.md#5-写入顺序与一致性)。
+
 ## 事务与并发
 
 Service 开启、提交和回滚事务。Repository 使用传入的连接或事务。必须随用例一同提交的写入
@@ -183,7 +190,7 @@ Service 开启、提交和回滚事务。Repository 使用传入的连接或事�
 547.96 至 970.51 ms。持锁时间包含等待密码任务名额、执行密码计算和数据库写入的时间。
 
 跨模块写入由发起用例持有事务并决定提交或回滚。参与者显式接收同一个 `&DatabaseTransaction`，
-按各自数据归属读写并返回业务结果。以采购确认入库为例，采购确认单据状态后调用库存的事务内
+按各自数据归属读写并返回业务结果。以未来的采购收货入库为例，采购确认单据状态后调用库存的事务内
 入库用例，并将单据状态、库存余额和流水一起提交。库存错误按业务上下文传给采购并保留原因，
 最终由外层适配器映射。依赖方向为采购到库存。独立入库可开启事务后复用同一事务内能力，
 对外接口随实际业务交付。

@@ -94,6 +94,15 @@ pub enum ApiError {
     DeleteEnabledSku,
     SkuGoodsDisabled,
     SkuGoodsAssignmentChanged,
+    InvalidElement(&'static str, usize, FieldIssue),
+    DraftIncomplete(i32, &'static str),
+    PurchaseMissing,
+    OrderMissing,
+    SkuUnavailable,
+    SupplierDisabled,
+    CustomerDisabled,
+    PurchaseStale,
+    PurchaseConfirmed,
     MethodNotAllowed,
     PayloadTooLarge,
     UnsupportedMediaType,
@@ -114,7 +123,7 @@ impl ApiError {
     fn parts(&self) -> (StatusCode, u32, &'static str) {
         match self {
             Self::InvalidJson => (StatusCode::BAD_REQUEST, 40001, "JSON 语法错误"),
-            Self::InvalidParameters | Self::InvalidFields(_) => {
+            Self::InvalidParameters | Self::InvalidFields(_) | Self::InvalidElement(..) => {
                 (StatusCode::BAD_REQUEST, 40002, "请求参数有误")
             }
             Self::DuplicateUsername => (StatusCode::BAD_REQUEST, 40002, "用户名称已存在"),
@@ -172,6 +181,14 @@ impl ApiError {
                 40924,
                 "品牌或货物节点已变更，请重新选择货物档案",
             ),
+            Self::DraftIncomplete(..) => (StatusCode::CONFLICT, 40932, "采购明细不完整"),
+            Self::PurchaseMissing => (StatusCode::NOT_FOUND, 40410, "采购不存在"),
+            Self::OrderMissing => (StatusCode::NOT_FOUND, 40411, "采购单不存在"),
+            Self::SkuUnavailable => (StatusCode::CONFLICT, 40925, "规格型号不可选"),
+            Self::SupplierDisabled => (StatusCode::CONFLICT, 40927, "供应商已失效，请重新选择"),
+            Self::CustomerDisabled => (StatusCode::CONFLICT, 40928, "客户已停用"),
+            Self::PurchaseStale => (StatusCode::CONFLICT, 40929, "采购已更新，请重新加载"),
+            Self::PurchaseConfirmed => (StatusCode::CONFLICT, 40930, "采购已确认"),
             Self::MethodNotAllowed => (StatusCode::METHOD_NOT_ALLOWED, 40501, "请求方法不支持"),
             Self::PayloadTooLarge => (StatusCode::PAYLOAD_TOO_LARGE, 41301, "请求体过大"),
             Self::UnsupportedMediaType => (
@@ -195,6 +212,14 @@ impl ApiError {
     pub(crate) fn body(&self) -> ApiResponse<NoData> {
         let (_, code, message) = self.parts();
         let message = match self {
+            Self::DraftIncomplete(index, key) => {
+                Cow::Owned(format!("lines[{index}].{key} 确认前须填写"))
+            }
+            Self::InvalidElement(list, index, issue) => {
+                let field = issue.field;
+                let suffix = if field.is_empty() { "" } else { "." };
+                Cow::Owned(format!("{list}[{index}]{suffix}{field} {}", issue.rule))
+            }
             Self::InvalidFields(issues) => issues.first().map_or(Cow::Borrowed(message), |issue| {
                 Cow::Owned(format!("{} {}", issue.field, issue.rule))
             }),
@@ -252,6 +277,7 @@ impl IntoResponse for ApiError {
         let unauthorized = matches!(self, Self::Unauthorized);
         let validation_issues = match self {
             Self::InvalidFields(issues) => issues,
+            Self::InvalidElement(_, _, issue) => vec![issue],
             _ => Vec::new(),
         };
         let error = ApiErrorResponse {

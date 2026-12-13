@@ -144,3 +144,18 @@ impl From<GoodsStatus> for DbStatus {
         }
     }
 }
+
+/// 先保护所属货物，包含停用和已删除的原行，之后由规格模块区分新旧引用。
+pub(in crate::modules) async fn lock_references(
+    tx: &DatabaseTransaction,
+    ids: Vec<Uuid>,
+) -> Result<(), DbErr> {
+    use sea_orm::QueryOrder;
+    Entity::find()
+        .filter(Column::Id.is_in(ids))
+        .order_by_asc(Column::Id)
+        .lock_shared()
+        .all(tx)
+        .await?;
+    Ok(())
+}

@@ -14,6 +14,7 @@ use serde_path_to_error::Segment;
 use uuid::Uuid;
 
 use super::response::ApiError;
+use crate::shared::validation::FieldIssue;
 
 pub fn uuid_path(path: Result<Path<Uuid>, PathRejection>) -> Result<Uuid, ApiError> {
     let Path(id) = path.map_err(|_| ApiError::invalid_field("id", "须为有效的 UUID"))?;
@@ -42,9 +43,18 @@ where
 }
 
 pub fn json_error(error: loco_rs::Error, fields: &[&'static str]) -> ApiError {
+    map_json_error(error, fields, false)
+}
+
+/// 需要逐行纠错的表单保留数组下标。旧接口仍用原来的通用数组字段名。
+pub fn indexed_json_error(error: loco_rs::Error, fields: &[&'static str]) -> ApiError {
+    map_json_error(error, fields, true)
+}
+
+fn map_json_error(error: loco_rs::Error, fields: &[&'static str], indexed: bool) -> ApiError {
     if let loco_rs::Error::JsonRejection(JsonRejection::JsonDataError(rejection)) = &error {
         if let Some(details) = find_deserialization_error::<serde_json::Error>(rejection) {
-            return invalid_input(details, fields, "请求体");
+            return invalid_input(details, fields, "请求体", indexed);
         }
     }
     error.into()
@@ -53,7 +63,7 @@ pub fn json_error(error: loco_rs::Error, fields: &[&'static str]) -> ApiError {
 pub fn query_error(error: &QueryRejection, fields: &[&'static str]) -> ApiError {
     find_deserialization_error::<value::Error>(error)
         .map_or(ApiError::InvalidParameters, |details| {
-            invalid_input(details, fields, "查询参数")
+            invalid_input(details, fields, "查询参数", false)
         })
 }
 
@@ -72,6 +82,7 @@ fn invalid_input<T: Error>(
     error: &serde_path_to_error::Error<T>,
     fields: &[&'static str],
     input: &'static str,
+    indexed: bool,
 ) -> ApiError {
     // Serde 的原始错误可能包含参数值。这里只识别错误类型和 DTO 声明的字段。
     let description = error.inner().to_string();
@@ -80,7 +91,7 @@ fn invalid_input<T: Error>(
         Some(Segment::Map { key }) => Some(key.as_str()),
         _ => None,
     };
-    let in_list = matches!(path.next(), Some(Segment::Seq { .. }));
+    let item_path = path.next();
     let nested_field = match path.next() {
         Some(Segment::Map { key }) => Some(key.as_str()),
         _ => None,
@@ -96,7 +107,7 @@ fn invalid_input<T: Error>(
     } else {
         (nested_field.or(field_from_path), "值或格式有误")
     };
-    if let Some(root) = field_from_path.filter(|_| in_list) {
+    if let (Some(root), Some(Segment::Seq { index })) = (field_from_path, item_path) {
         let item = format!("{root}[]");
         let nested = field.map(|name| format!("{item}.{name}"));
         let declared = [nested.as_deref(), Some(item.as_str()), Some(root)]
@@ -104,6 +115,10 @@ fn invalid_input<T: Error>(
             .flatten()
             .find_map(|candidate| fields.iter().copied().find(|name| *name == candidate));
         if let Some(field) = declared {
+            if let Some((list, name)) = field.split_once("[]").filter(|_| indexed) {
+                let issue = FieldIssue::new(name.trim_start_matches('.'), rule);
+                return ApiError::InvalidElement(list, *index, issue);
+            }
             return ApiError::invalid_field(field, rule);
         }
     }

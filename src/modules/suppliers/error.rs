@@ -13,6 +13,12 @@ pub enum SupplierError {
     Session(#[from] SessionError),
     #[error("forbidden")]
     Forbidden,
+    #[error("supplier disabled")]
+    Disabled,
+    #[error("SKU not found")]
+    SkuMissing,
+    #[error("SKU disabled")]
+    SkuDisabled,
     #[error("supplier not found")]
     NotFound,
     #[error("supplier name already exists")]

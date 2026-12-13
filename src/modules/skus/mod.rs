@@ -16,3 +16,5 @@ pub use types::{
     CreateSku, SkuGoods, SkuProfile, SkuSearch, SkuSpecification, SkuStatus, UpdateSku,
 };
 pub(super) use validation::normalize_specification;
+
+pub(super) use repository::lock_availability;
