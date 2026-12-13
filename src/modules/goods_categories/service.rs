@@ -7,7 +7,10 @@ use sea_orm::{
 };
 use uuid::Uuid;
 
-use crate::{authentication::VerifiedSession, modules::users};
+use crate::{
+    authentication::VerifiedSession,
+    modules::{admin_write, users},
+};
 
 use super::{
     error::{GoodsCategoryError, GoodsCategoryResult},
@@ -195,11 +198,7 @@ async fn write<T: Send>(
     db.transaction_with_config(
         move |txn| {
             Box::pin(async move {
-                // 先锁操作者账号，再锁类目表，使账号撤权和类目写入按账号锁的取得顺序生效。
-                let actor = users::validate_session_for_write(txn, session).await?;
-                if !actor.role().is_admin_or_super_admin() {
-                    return Err(GoodsCategoryError::Forbidden);
-                }
+                admin_write::authorize(txn, session, GoodsCategoryError::Forbidden).await?;
                 repository::lock_writes(txn).await?;
                 operation(txn).await
             })

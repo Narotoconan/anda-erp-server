@@ -25,6 +25,7 @@ pub const OPENAPI_TAG: &str = "货物类目";
 
 #[utoipa::path(
     get, path = "/api/goods-categories", tag = OPENAPI_TAG, summary = "查询货物类目管理树",
+    operation_id = "goods_categories_list",
     description = "无分页返回未删除类目。搜索结果包含直接命中节点及其祖先。同级按排序编码升序（空值最后）、创建时间倒序、ID 升序排列。",
     security(("bearer_auth" = [])), params(GoodsCategoryFilters),
     responses(
@@ -50,6 +51,7 @@ pub async fn list(
 
 #[utoipa::path(
     get, path = "/api/goods-categories/options", tag = OPENAPI_TAG, summary = "查询货物类目选项树",
+    operation_id = "goods_categories_list_options",
     description = "无分页返回启用且未删除的节点，排序与管理树一致。创建下级时选择分类节点，关联货物时选择货物节点。",
     security(("bearer_auth" = [])),
     responses(
@@ -72,6 +74,7 @@ pub async fn list_options(
 
 #[utoipa::path(
     get, path = "/api/goods-categories/{id}", tag = OPENAPI_TAG, summary = "查询货物类目详情",
+    operation_id = "goods_categories_show",
     security(("bearer_auth" = [])),
     params(("id" = String, Path, format = "uuid", description = "货物类目 ID")),
     responses(
@@ -94,6 +97,7 @@ pub async fn show(
 
 #[utoipa::path(
     post, path = "/api/goods-categories", tag = OPENAPI_TAG, summary = "新增货物类目",
+    operation_id = "goods_categories_create",
     description = "超管和管理员可新增类目。一级须为分类节点，树最多六层。货物节点可设置建档时使用的默认规格。",
     security(("bearer_auth" = [])), request_body = CreateGoodsCategoryParams,
     responses(
@@ -133,6 +137,7 @@ pub async fn create(
 
 #[utoipa::path(
     patch, path = "/api/goods-categories/{id}", tag = OPENAPI_TAG, summary = "编辑货物类目",
+    operation_id = "goods_categories_update",
     description = "至少提供名称、排序编码、统计单位或默认规格中的一项。默认规格提交数组时整体替换，传空数组清空，只用于以后新建的档案。",
     security(("bearer_auth" = [])),
     params(("id" = String, Path, format = "uuid", description = "货物类目 ID")),
@@ -163,6 +168,7 @@ pub async fn update(
 
 #[utoipa::path(
     put, path = "/api/goods-categories/{id}/status", tag = OPENAPI_TAG, summary = "设置货物类目状态",
+    operation_id = "goods_categories_set_status",
     description = "提交目标状态。分类节点实际切换时会同步修改所有未删除后代，包括之前单独停用的后代。重复设置当前状态直接返回现状。",
     security(("bearer_auth" = [])),
     params(("id" = String, Path, format = "uuid", description = "货物类目 ID")),
@@ -193,6 +199,7 @@ pub async fn set_status(
 
 #[utoipa::path(
     delete, path = "/api/goods-categories/{id}", tag = OPENAPI_TAG, summary = "删除货物类目",
+    operation_id = "goods_categories_remove",
     description = "软删除已停用且没有未删除直接子节点的类目。",
     security(("bearer_auth" = [])),
     params(("id" = String, Path, format = "uuid", description = "货物类目 ID")),

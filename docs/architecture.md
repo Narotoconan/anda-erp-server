@@ -56,9 +56,9 @@ OpenAPI 路径由 HTTP 接入层处理，令牌的签发和验签由认证模块
 查询先计数，再用相同条件按 `created_at DESC, id DESC` 查询当页。
 并发写入可能使两条查询看到不同快照，分页元数据以计数为准。需要同一快照的报表或导出
 应在对应设计中确定查询形态和隔离级别。
-[控制器](../src/controllers/users.rs) · [用户 Service](../src/modules/users/service.rs) ·
-[用户 Repository](../src/modules/users/repository.rs) · [分页参数](../src/shared/pagination.rs) ·
-[分页查询](../src/database/pagination.rs) · [接口响应规范](api-response.md)
+控制器（`src/controllers/users.rs`） · 用户 Service（`src/modules/users/service.rs`） ·
+用户 Repository（`src/modules/users/repository.rs`） · 分页参数（`src/shared/pagination.rs`） ·
+分页查询（`src/database/pagination.rs`） · [接口响应规范](api-response.md)
 
 ## 数据归属和源码检查
 
@@ -120,7 +120,7 @@ Entity 使用具体路径，仅在所属 Repository、Model 及登记的例外�
 CI 通过 `syn` 检查生产代码的路径和导入，覆盖分组、别名、重导出以及 CLI 特权用例的位置。
 生成实体通过具体路径使用，生成的 prelude 和通配导入不能用于访问 Entity。Rust 可见性保护
 Repository 和身份构造。宏生成代码、原生 SQL 的目标表、报表只读约束和实际调用行为经代码审查
-与数据库测试验证。 [架构测试](../tests/architecture.rs)
+与数据库测试验证。 架构测试（`tests/architecture.rs`）
 
 ### 逻辑外键
 
@@ -128,7 +128,7 @@ Repository 和身份构造。宏生成代码、原生 SQL 的目标表、报表�
 新增或更换关联时，Service 在保存的同一事务内通过目标所属模块校验记录存在，并检查该业务要求的状态与类型。
 若目标状态变更与关联保存可能并发，按事务与并发约定保证两者的生效顺序。
 
-规格型号以 `skus.goods_id` 关联货物档案。采购、销售和库存按设计使用 `sku_code` 保存全局唯一且固定的 `skus.code`。历史查询按原编号回读，包括已软删除的记录。 [规格型号管理设计](SKU管理-简化版设计.md)
+规格型号以 `skus.goods_id` 关联货物档案。采购、销售和库存按设计使用 `sku_code` 保存全局唯一且固定的 `skus.code`。历史查询按原编号回读，包括已软删除的记录。 [规格型号管理设计](design/skus.md)
 
 目标记录的停用、删除及既有引用按对应 PRD 处理。需要历史追溯的记录按约定保留，既有引用继续通过原关联键读取。
 关联字段的非空、组合唯一等约束继续由数据库保证，查询索引按实际访问方式设计。
@@ -145,13 +145,13 @@ HTTP 提取器从请求取得 JWT，使用当前应用的配置调用认证模�
 HTTP 建号使用经过验签的会话，在写事务内复核操作者和可分配角色。CLI 的
 `create_user_from_cli` 仅供注册任务 `UserCreate::run` 调用，特权由 CLI 运行环境控制。
 两个入口共用字段校验、密码哈希、写锁、约束错误映射与保存钩子。
-[JWT 实现](../src/authentication/jwt.rs) · [HTTP 会话提取与错误映射](../src/http/session.rs) · [CLI 建号任务](../src/tasks/user_create.rs)
+JWT 实现（`src/authentication/jwt.rs`） · HTTP 会话提取与错误映射（`src/http/session.rs`） · CLI 建号任务（`src/tasks/user_create.rs`）
 
 品牌、供应商、客户、货物和规格型号的写事务复用 `admin_write`。它通过 `validate_session_for_write` 先对操作者账号
 取得共享行锁并校验会话和角色，各档案用例随后锁定需要修改的记录。共享行锁允许同一操作者并发处理不同档案，
-账号撤权与档案写入按取得账号行保护的顺序生效。 [管理员写事务](../src/modules/admin_write.rs)
+账号撤权与档案写入按取得账号行保护的顺序生效。 管理员写事务（`src/modules/admin_write.rs`）
 
-货物类目写入使用同一账号校验，随后在读取目标前取得 `goods_categories` 的 `SHARE ROW EXCLUSIVE` 表锁。
+货物类目写入通过 `admin_write::authorize` 复用上述账号和角色校验，保留独立的 READ COMMITTED 事务，随后在读取目标前取得 `goods_categories` 的 `SHARE ROW EXCLUSIVE` 表锁。
 新增、编辑、启停和删除按取锁顺序串行执行，普通树查询读取已提交的数据。分类节点级联启停在单个事务内更新所有未删除后代。
 货物保存关联时可在各自事务内锁定目标类目行并复核类型与状态，和类目的停用或软删除按行锁顺序生效。
 
@@ -168,7 +168,7 @@ Service 开启、提交和回滚事务。Repository 使用传入的连接或事�
 再重新读取并校验授权，校验业务规则后写入。角色降级、禁用和删除共用最后一个启用超管的保护。
 持久化使用 `ActiveModel::insert` 和 `update`，由钩子补齐 UUIDv7 并推进微秒精度时间戳，
 使账号更新后的旧令牌失效。状态重复设置直接返回现状。
-[用户状态变更](../src/modules/users/service.rs) · [保存钩子](../src/models/users.rs)
+用户状态变更（`src/modules/users/service.rs`） · 保存钩子（`src/models/users.rs`）
 
 并发登录验证使用 Windows、独立 PostgreSQL 16.4 和 Rust 调试构建。以两个 Tokio 异步工作线程
 处理四路并发登录，每路五次请求，同时从运行时外每隔约 10 ms 调度一次 `/_health`，测量
@@ -213,4 +213,4 @@ Service 开启、提交和回滚事务。Repository 使用传入的连接或事�
 直接建立迁移或清理连接的测试也须先复用这项校验，现有数据库用例使用受保护的 Loco 连接。
 启动回归通过隔离的 CLI 进程验证缺少声明和本地配置覆盖后的目标冲突。
 验收运行格式检查、两组 Clippy、独立源码边界检查与 Workspace 测试。
-[测试库连接保护](../src/database/test_guard.rs) · [本地测试配置](../README.md#测试) · [CI](../.github/workflows/ci.yaml)
+测试库连接保护（`src/database/test_guard.rs`） · 后端仓库 `README.md` 的「测试」步骤 · CI（`.github/workflows/ci.yaml`）

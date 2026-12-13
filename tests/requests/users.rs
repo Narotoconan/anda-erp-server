@@ -13,6 +13,42 @@ use crate::support::{create_account, AccountRow};
 
 #[tokio::test]
 #[serial]
+async fn demotion_revokes_old_session_and_preserves_read_access_for_fresh_session() {
+    use super::support::{brand, get, root, token, uri, BRANDS, CATEGORIES};
+
+    request::<App, _, _>(|server, ctx| async move {
+        let supervisor = token(&server, &ctx, "supervisor", "super_admin").await;
+        let admin = insert_user(&ctx, "archive-admin", "admin").await;
+        let old = login!(server, &admin.username, PASSWORD);
+        let label = brand(&server, &old, "原品牌").await;
+        let category = root(&server, &old, "原分类").await;
+        server
+            .patch(&format!("/api/users/{}", admin.id))
+            .authorization_bearer(&supervisor)
+            .json(&json!({"role": "user"}))
+            .await
+            .assert_status_ok();
+
+        let fresh = login!(server, &admin.username, PASSWORD);
+        // 普通档案和类目树的写事务不同，撤权后都必须检查最新会话与角色。
+        for (base, record) in [(BRANDS, label), (CATEGORIES, category)] {
+            let path = uri(base, &record);
+            let rename = |session: &str| {
+                server
+                    .patch(&path)
+                    .authorization_bearer(session)
+                    .json(&json!({"name": "越权修改"}))
+            };
+            assert_api_error!(rename(&old).await, 401, 40102);
+            assert_api_error!(rename(&fresh).await, 403, 40301);
+            assert_eq!(get(&server, &fresh, &path).await, record);
+        }
+    })
+    .await;
+}
+
+#[tokio::test]
+#[serial]
 async fn manages_users_and_reuses_only_deleted_usernames() {
     request::<App, _, _>(|server, ctx| async move {
         assert_api_error!(server.get("/api/users").await, 401, 40102);
@@ -125,6 +161,10 @@ async fn manages_users_and_reuses_only_deleted_usernames() {
         assert!(deleted.deleted_at.is_some());
         assert!(deleted.updated_at > before_delete.updated_at);
         assert_api_error!(server.get("/api/auth/current").authorization_bearer(&user_token).await, 404, 40402);
+        assert_api_error!(server.get("/api/users").authorization_bearer(&user_token).await, 404, 40402);
+        assert_api_error!(server.post("/api/users").authorization_bearer(&user_token)
+            .json(&input).await, 404, 40402);
+        assert_api_error!(server.get("/api/brands").authorization_bearer(&user_token).await, 401, 40102);
         assert_api_error!(server.get(&path).authorization_bearer(&token).await, 404, 40402);
         assert_api_error!(server.delete(&path).authorization_bearer(&token).await, 404, 40402);
         assert_api_error!(server.patch(&path).authorization_bearer(&token)

@@ -15,6 +15,17 @@
 
 建议保留供应商详情的「向该供应商采购」快捷入口。点击后在同一编辑页显示可清除的指定供应商，视为用户明确选定，**不改变普通入口的匹配规则**。仅给之后新增的行带入这家，逐行仍可改选。清除指定值只影响后续加行。供应商不可用时禁用该入口。此快捷入口待评审。
 
+### 列表和详情的数据来源
+
+| 入口 | 参数与显示 |
+| --- | --- |
+| GET /api/purchases | keyword、status、date_from、date_to，按创建时间、ID 倒序分页。按业务日期筛选。列表只给 owner_id，本人可显示「我」，无授权姓名时显示负责人 ID，不逐条请求用户管理接口 |
+| GET /api/purchases/{id} | 详情读取 lines、orders、priced_subtotal、incomplete_line_count 和 version。草稿列表的 total_amount 为空，显示「—」，进入详情再展示已计价小计 |
+| GET /api/purchase-orders | code 按采购单号精确查找，可组合 supplier_id、purchase_id、sku_code。按创建时间、ID 倒序分页。点击进入 GET /api/purchase-orders/{id} |
+| 采购单评价 | 看 can_review 决定能否编辑。score 为空表示待评价，已有评分时回填 score 与 comment。评价整张单，一张单多行只展示一个评价入口 |
+
+列表查询失败时保留筛选，切换任务时清除上一任务的明细和预览。初次联调可直接对照[请求示例](../frontend.md#联调走查)。
+
 ## 2. 一次录完采购内容
 
 对应 [3.9.3](../prd/purchases.md#393-基本资料与草稿) · P01、P04、P08。

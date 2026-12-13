@@ -1,6 +1,6 @@
 //! 规格型号的 HTTP 参数、响应和业务错误映射。
 
-use serde::{Deserialize, Deserializer, Serialize};
+use serde::{Deserialize, Serialize};
 use utoipa::{IntoParams, ToSchema};
 use uuid::Uuid;
 
@@ -14,7 +14,7 @@ use crate::modules::{
 
 use super::{
     date_time::format_date_time,
-    parameters::{deserialize_optional_filter, deserialize_present_value},
+    parameters::{deserialize_optional_filter, deserialize_present_value, parse_optional_filter},
     response::ApiError,
 };
 
@@ -86,17 +86,8 @@ pub struct SkuFilters {
     #[serde(default, deserialize_with = "deserialize_optional_filter")]
     pub keyword: Option<String>,
     /// true 查询可选条目，false 查询不可选的在册条目。省略或空白时查询两类条目。
-    #[serde(default, deserialize_with = "deserialize_optional_bool_filter")]
+    #[serde(default, deserialize_with = "parse_optional_filter")]
     pub available_for_new_reference: Option<bool>,
-}
-
-fn deserialize_optional_bool_filter<'de, D: Deserializer<'de>>(
-    deserializer: D,
-) -> Result<Option<bool>, D::Error> {
-    let value: Option<String> = deserialize_optional_filter(deserializer)?;
-    value
-        .map(|value| value.parse().map_err(serde::de::Error::custom))
-        .transpose()
 }
 
 #[derive(Serialize, ToSchema)]

@@ -24,7 +24,7 @@ impl From<PurchaseError> for ApiError {
     }
 }
 
-use super::parameters::deserialize_optional_filter;
+use super::parameters::{deserialize_optional_filter, parse_optional_filter};
 use crate::modules::purchases::{CandidateSort, OrderSearch, PurchaseSearch};
 use sea_orm::prelude::Date;
 use serde::Deserialize;
@@ -55,29 +55,16 @@ pub struct DraftVersion {
     pub version: i64,
 }
 
-// URL 中的星级和布尔值先按可选筛选跳过空白，再从字符串解析。
-fn parse_review_filter<'de, D, T>(deserializer: D) -> Result<Option<T>, D::Error>
-where
-    D: serde::Deserializer<'de>,
-    T: std::str::FromStr,
-    T::Err: std::fmt::Display,
-{
-    let value: Option<String> = deserialize_optional_filter(deserializer)?;
-    value
-        .map(|s| s.parse().map_err(serde::de::Error::custom))
-        .transpose()
-}
-
 #[derive(Deserialize, IntoParams, Validate)]
 #[into_params(parameter_in = Query)]
 pub struct ReviewFilters {
     /// 只看指定星级。
-    #[serde(default, deserialize_with = "parse_review_filter")]
+    #[serde(default, deserialize_with = "parse_optional_filter")]
     #[validate(range(min = 1, max = 5))]
     #[param(minimum = 1, maximum = 5)]
     pub score: Option<i16>,
     /// 为 true 时仅返回带文字评论的评价。
-    #[serde(default, deserialize_with = "parse_review_filter")]
+    #[serde(default, deserialize_with = "parse_optional_filter")]
     pub only_commented: Option<bool>,
     /// 仅匹配包含该规格的订单，仍显示整单商品。
     #[serde(default, deserialize_with = "deserialize_optional_filter")]

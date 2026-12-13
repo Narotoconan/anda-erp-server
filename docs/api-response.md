@@ -12,7 +12,7 @@
 | `message` | 字符串 | 面向用户的提示信息 |
 | `data` | 对象、数组或 `null` | 成功时承载业务数据。失败或成功但没有业务数据时固定为 `null` |
 
-HTTP 状态码表示请求结果。客户端用 `code` 判断业务分支，用 `message` 展示提示。服务端复用 `ApiResponse<T>` 和 `ApiError`，修改响应约定时同步更新 OpenAPI 定义和请求测试。 [统一响应实现](../src/views/response.rs)
+HTTP 状态码表示请求结果。客户端用 `code` 判断业务分支，用 `message` 展示提示。服务端复用 `ApiResponse<T>` 和 `ApiError`，修改响应约定时同步更新 OpenAPI 定义和请求测试。 统一响应实现（`src/views/response.rs`）
 
 登录成功时返回 HTTP `200`。
 
@@ -38,7 +38,7 @@ HTTP 状态码表示请求结果。客户端用 `code` 判断业务分支，用 
 | 日期时间 | `YYYY-MM-DD HH:mm:ss` | `2026-11-25 14:31:44` |
 | 纯日期 | `YYYY-MM-DD` | `2026-11-25` |
 
-日期时间先转换为 UTC，再在视图层格式化到秒。纯日期直接格式化日历日期。OpenAPI 同步声明字符串格式和示例。 [日期时间格式化](../src/views/date_time.rs)
+日期时间先转换为 UTC，再在视图层格式化到秒。纯日期直接格式化日历日期。OpenAPI 同步声明字符串格式和示例。 日期时间格式化（`src/views/date_time.rs`）
 
 ## HTTP 状态码与业务错误码
 
@@ -109,7 +109,7 @@ HTTP 状态码表示请求结果。客户端用 `code` 判断业务分支，用 
 
 采购草稿和批量匹配使用从零开始的下标定位明细。例如 `lines[1].unit_price` 表示第二行单价。档案接口继续使用 `contacts[].name` 等既有字段名。
 
-统一错误日志使用 `validation_issues` 记录已识别的字段和可公开的校验规则。字段细节取自接口声明和校验规则。 [HTTP 参数错误处理](../src/views/parameters.rs) · [共用字段错误](../src/shared/validation.rs) · [统一响应与日志](../src/views/response.rs)
+统一错误日志使用 `validation_issues` 记录已识别的字段和可公开的校验规则。字段细节取自接口声明和校验规则。 HTTP 参数错误处理（`src/views/parameters.rs`） · 共用字段错误（`src/shared/validation.rs`） · 统一响应与日志（`src/views/response.rs`）
 
 ```json
 {
@@ -132,7 +132,7 @@ HTTP 状态码表示请求结果。客户端用 `code` 判断业务分支，用 
 
 可选查询筛选条件省略、传空字符串或纯空白时均视为缺省，查询跳过该字段的筛选。非空值按接口声明的字段类型和业务规则校验，非法值返回 HTTP `400` 和业务码 `40002`。必填查询参数、分页参数、路径参数和请求体按各自接口规则解析和校验。
 
-例如，`GET /api/users?id=&role=%20&status=enabled` 只应用 `status=enabled` 筛选。HTTP 参数层复用可选筛选的反序列化方法，统一处理字符串、UUID 和枚举的空值。 [HTTP 参数解析](../src/views/parameters.rs)
+例如，`GET /api/users?id=&role=%20&status=enabled` 只应用 `status=enabled` 筛选。HTTP 参数层复用可选筛选的反序列化方法，统一处理字符串、UUID 和枚举的空值。数字与布尔筛选通过 `parse_optional_filter` 跳过空白再解析。`false` 是有效筛选值，不能按缺省处理。 HTTP 参数解析（`src/views/parameters.rs`）
 
 ## 关联选项
 
@@ -153,11 +153,11 @@ HTTP 状态码表示请求结果。客户端用 `code` 判断业务分支，用 
 分页列表接口在 OpenAPI 的 `params(...)` 中引用 `PaginationParams` 声明分页参数。
 运行时由 `Pagination` 提取同一组参数并转换为 `PageRequest`，使用
 `ApiResponse<Page<T>>` 返回分页结果。参数无效时返回 HTTP `400` 和 `code: 40002`。
-[HTTP 分页](../src/views/pagination.rs) · [分页参数](../src/shared/pagination.rs)
+HTTP 分页（`src/views/pagination.rs`） · 分页参数（`src/shared/pagination.rs`）
 
 新增或修改分页列表时，Repository 优先复用 `database::pagination::fetch_page`。Repository 负责业务可见范围、
 筛选和稳定排序，并用 `PageRequest` 中的每页条数创建 SeaORM 分页器。公共方法负责计数、处理越界页和读取当页。
-[公共分页方法](../src/database/pagination.rs) · [用户列表实现](../src/modules/users/repository.rs)
+公共分页方法（`src/database/pagination.rs`） · 用户列表实现（`src/modules/users/repository.rs`）
 
 | 参数 | 约定 |
 |---|---|

@@ -337,6 +337,10 @@ async fn validates_contacts_and_shop_details_and_applies_source_patches() {
             json!({"contacts": null}),
             json!({"purchase_platform": "1688"}),
             json!({"source": "online_shop", "purchase_platform": "1688"}),
+            json!({
+                "source": "online_shop", "purchase_platform": "1688",
+                "contacts": [{"name": "张三", "contact_info": "012345"}]
+            }),
             json!({"status": "disabled"}),
         ] {
             assert_api_error!(

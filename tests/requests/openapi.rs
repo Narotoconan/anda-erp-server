@@ -13,6 +13,60 @@ fn resolve_schema<'a>(document: &'a Value, schema: &'a Value) -> &'a Value {
 
 #[tokio::test]
 #[serial]
+async fn published_contract_matches_offline_snapshot_and_has_unique_operation_ids() {
+    request::<App, _, _>(|server, _| async move {
+        let response = server.get("/api-docs/openapi.json").await;
+        response.assert_status_ok();
+        let document = response.json::<Value>();
+        let mut ids = std::collections::HashSet::new();
+        for (path, item) in document["paths"].as_object().unwrap() {
+            for (method, op) in item.as_object().unwrap() {
+                if !matches!(
+                    method.as_str(),
+                    "get" | "post" | "put" | "patch" | "delete" | "head" | "options" | "trace"
+                ) {
+                    continue;
+                }
+                let id = op["operationId"].as_str().expect("operationId");
+                assert!(!id.is_empty() && ids.insert(id), "{method} {path}: {id}");
+            }
+        }
+        let params = document["paths"]["/api/purchase-supplier-candidates"]["get"]["parameters"]
+            .as_array()
+            .unwrap();
+        let sort = params.iter().find(|param| param["name"] == "sort").unwrap();
+        assert_eq!(
+            resolve_schema(&document, &sort["schema"])["enum"],
+            json!(["price", "rating", "recent"])
+        );
+        let snapshot: Value =
+            serde_json::from_str(&std::fs::read_to_string("docs/openapi.json").unwrap()).unwrap();
+        assert!(
+            snapshot == document,
+            "请运行 cargo test --lib export_openapi_snapshot -- --ignored 更新离线契约"
+        );
+    })
+    .await;
+}
+
+#[tokio::test]
+#[serial]
+async fn documents_deleted_account_errors_for_user_collection() {
+    request::<App, _, _>(|server, _| async move {
+        let document = server.get("/api-docs/openapi.json").await.json::<Value>();
+        for method in ["get", "post"] {
+            let response = &document["paths"]["/api/users"][method]["responses"]["404"];
+            assert_eq!(
+                response["content"]["application/json"]["example"]["code"],
+                40402
+            );
+        }
+    })
+    .await;
+}
+
+#[tokio::test]
+#[serial]
 async fn documents_the_same_pagination_contract_for_all_paginated_routes() {
     request::<App, _, _>(|server, _| async move {
         let document = server.get("/api-docs/openapi.json").await.json::<Value>();

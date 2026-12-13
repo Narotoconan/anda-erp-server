@@ -25,6 +25,7 @@ pub const OPENAPI_TAG: &str = "客户管理";
 
 #[utoipa::path(
     get, path = "/api/customers", tag = OPENAPI_TAG, summary = "分页查询客户",
+    operation_id = "customers_list",
     description = "按创建时间倒序返回未删除客户，默认包含启用和停用客户。联系人资料按原值返回。",
     security(("bearer_auth" = [])),
     params(CustomerFilters, PaginationParams),
@@ -55,6 +56,7 @@ pub async fn list(
 
 #[utoipa::path(
     get, path = "/api/customers/options", tag = OPENAPI_TAG, summary = "查询可关联的客户",
+    operation_id = "customers_list_options",
     description = "无分页返回全部启用且未删除的客户选项。同名客户按各自 ID 返回。",
     security(("bearer_auth" = [])),
     responses(
@@ -77,6 +79,7 @@ pub async fn list_options(
 
 #[utoipa::path(
     get, path = "/api/customers/{id}", tag = OPENAPI_TAG, summary = "查询客户详情",
+    operation_id = "customers_show",
     security(("bearer_auth" = [])),
     params(("id" = String, Path, format = "uuid", description = "客户 ID")),
     responses(
@@ -99,6 +102,7 @@ pub async fn show(
 
 #[utoipa::path(
     post, path = "/api/customers", tag = OPENAPI_TAG, summary = "新增客户",
+    operation_id = "customers_create",
     description = "超管和管理员可新增客户。编码自动生成，状态默认启用。只有未删除的单位客户之间要求名称唯一。",
     security(("bearer_auth" = [])),
     request_body = CreateCustomerParams,
@@ -133,6 +137,7 @@ pub async fn create(
 
 #[utoipa::path(
     patch, path = "/api/customers/{id}", tag = OPENAPI_TAG, summary = "编辑客户",
+    operation_id = "customers_update",
     description = "至少提供名称、类型、联系人中的一项。单位名称按保存后的名称和类型查重，联系人传空数组时清空。",
     security(("bearer_auth" = [])),
     params(("id" = String, Path, format = "uuid", description = "客户 ID")),
@@ -162,6 +167,7 @@ pub async fn update(
 
 #[utoipa::path(
     put, path = "/api/customers/{id}/status", tag = OPENAPI_TAG, summary = "设置客户状态",
+    operation_id = "customers_set_status",
     description = "提交目标状态。重复提交当前状态时保留原更新时间。",
     security(("bearer_auth" = [])),
     params(("id" = String, Path, format = "uuid", description = "客户 ID")),
@@ -189,6 +195,7 @@ pub async fn set_status(
 
 #[utoipa::path(
     delete, path = "/api/customers/{id}", tag = OPENAPI_TAG, summary = "删除客户",
+    operation_id = "customers_remove",
     description = "软删除已停用客户，保留原档案及 ID。",
     security(("bearer_auth" = [])),
     params(("id" = String, Path, format = "uuid", description = "客户 ID")),

@@ -1,7 +1,8 @@
 use super::{
     assert_api_error,
     support::{
-        brand, combination, create, get, id, leaf, root, set_status, token, uri, GOODS, SKUS,
+        brand, combination, create, get, id, leaf, root, set_status, token, uri, BRANDS, GOODS,
+        SKUS,
     },
 };
 use anda_erp_api::app::App;
@@ -211,6 +212,45 @@ async fn supply_scope_is_per_sku_and_independent_of_prices() {
         set_status(&s, &admin, SUPPLIERS, &x, "disabled").await;
         let after = matches().await.json::<Value>();
         assert_eq!(after["data"]["items"][0]["default_supplier"]["id"], y["id"]);
+    })
+    .await;
+}
+
+#[tokio::test]
+#[serial]
+async fn archive_edits_refresh_open_drafts_but_keep_confirmed_product_snapshots() {
+    request::<App, _, _>(|s, ctx| async move {
+        let admin = token(&s, &ctx, "archive-rename", "admin").await;
+        let [sku, _] = products(&s, &admin).await;
+        let vendor = supplier(&s, &admin, "供货厂家").await;
+        let body = draft(vec![line(&sku, &vendor, 1, "15")]);
+        let saved = create(&s, &admin, PURCHASES, &body).await;
+        let done = confirm(&s, &admin, &saved).await;
+        let open = create(&s, &admin, PURCHASES, &body).await;
+        let brand_id = sku["goods"]["brand_id"].as_str().unwrap();
+        s.patch(&format!("{BRANDS}/{brand_id}"))
+            .authorization_bearer(&admin)
+            .json(&json!({"name": "金盾新牌", "company_name": "金盾消防有限公司"}))
+            .await
+            .assert_status_ok();
+        s.patch(&uri(SKUS, &sku))
+            .authorization_bearer(&admin)
+            .json(&json!({"name": "4kg 新名称", "model": "MFZ4"}))
+            .await
+            .assert_status_ok();
+
+        let updated = get(&s, &admin, &uri(PURCHASES, &open)).await;
+        let current = &updated["lines"][0];
+        assert_eq!(current["sku_code"], sku["code"]);
+        assert_eq!(current["goods_name"], "金盾新牌 · 灭火器");
+        assert_eq!(current["sku_name"], "4kg 新名称");
+        assert_eq!(current["model"], "MFZ4");
+        let order = get(&s, &admin, &uri(ORDERS, &done["orders"][0])).await;
+        let original = &order["lines"][0];
+        assert_eq!(original["sku_code"], sku["code"]);
+        assert_eq!(original["goods_name"], "金盾 · 灭火器");
+        assert_eq!(original["sku_name"], "4kg");
+        assert_eq!(original["model"], Value::Null);
     })
     .await;
 }

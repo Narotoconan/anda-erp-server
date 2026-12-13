@@ -25,6 +25,7 @@ pub const OPENAPI_TAG: &str = "规格型号管理";
 
 #[utoipa::path(
     get, path = "/api/skus", tag = OPENAPI_TAG, summary = "分页查询规格型号",
+    operation_id = "skus_list",
     description = "有效会话均可查询未删除的规格型号。可选条目要求货物档案和规格型号均启用。",
     security(("bearer_auth" = [])),
     params(SkuFilters, PaginationParams),
@@ -54,6 +55,7 @@ pub async fn list(
 
 #[utoipa::path(
     get, path = "/api/skus/{id}", tag = OPENAPI_TAG, summary = "查询规格型号详情",
+    operation_id = "skus_show",
     security(("bearer_auth" = [])),
     params(("id" = String, Path, format = "uuid", description = "规格型号 ID")),
     responses(
@@ -75,6 +77,7 @@ pub async fn show(
 
 #[utoipa::path(
     post, path = "/api/skus", tag = OPENAPI_TAG, summary = "新增规格型号",
+    operation_id = "skus_create",
     description = "仅超管和管理员可新增。同一档案下名称唯一，编号自动生成，状态默认启用。",
     security(("bearer_auth" = [])),
     request_body = CreateSkuParams,
@@ -110,6 +113,7 @@ pub async fn create(
 
 #[utoipa::path(
     patch, path = "/api/skus/{id}", tag = OPENAPI_TAG, summary = "编辑规格型号",
+    operation_id = "skus_update",
     description = "至少提供名称或型号中的一项。省略的字段保留原值，型号可传 null 或空白清空。",
     security(("bearer_auth" = [])),
     params(("id" = String, Path, format = "uuid", description = "规格型号 ID")),
@@ -138,6 +142,7 @@ pub async fn update(
 
 #[utoipa::path(
     put, path = "/api/skus/{id}/status", tag = OPENAPI_TAG, summary = "设置规格型号状态",
+    operation_id = "skus_set_status",
     description = "提交目标状态。重复提交当前状态时保留更新时间。",
     security(("bearer_auth" = [])),
     params(("id" = String, Path, format = "uuid", description = "规格型号 ID")),
@@ -164,6 +169,7 @@ pub async fn set_status(
 
 #[utoipa::path(
     delete, path = "/api/skus/{id}", tag = OPENAPI_TAG, summary = "删除规格型号",
+    operation_id = "skus_remove",
     description = "软删除已停用的规格型号，保留原编号。",
     security(("bearer_auth" = [])),
     params(("id" = String, Path, format = "uuid", description = "规格型号 ID")),

@@ -81,7 +81,18 @@
 
 ## 完成前的检查
 
-涉及文档时按 [文档检查](docs/development.md#文档检查) 校验引用、示例和跨文档一致性。
+`docs/` 是前后端共享的文档目录。开发完成前主动逐项核对，在同一次变更中同步受影响的内容。
+
+- [ ] 业务规则或操作流程变化时，同步 PRD、验收场景、交互稿和后端设计。涉及公共约定或模块入口时，
+  更新[前端开发指南](docs/frontend.md)、[接口响应规范](docs/api-response.md)和[文档首页](docs/README.md)中相关内容。
+- [ ] 新增、修改或删除接口时，同步 OpenAPI 声明、注册和请求测试。主动在仓库根目录运行
+  `cargo test --lib export_openapi_snapshot -- --ignored`，核对 [docs/openapi.json](docs/openapi.json)
+  的差异，随接口声明一并交付，禁止手改生成文件。详见[更新离线契约](docs/development.md#更新离线契约)。
+- [ ] 按[文档检查](docs/development.md#文档检查)运行 `python -X utf8 scripts/check_docs.py`、
+  `git diff --check` 和 `git status --short`，核对链接、示例和新增文件。
+- [ ] 确认下方全量测试中的[契约一致性测试](tests/requests/openapi.rs)通过。全量测试只校验已有快照，
+  不会重新导出。若有差异，先核对接口实际行为和声明，再重新导出并验证。
+
 回看本次改动的结构、命名和注释，确认维护者能够理解职责和约束，并能快速定位后续
 需要修改的位置。然后运行以下检查。
 

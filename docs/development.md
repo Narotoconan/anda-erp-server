@@ -1,6 +1,6 @@
 # Anda ERP 开发与文档规范
 
-[PRD 总目录](prd.md) · [项目架构](architecture.md) · [接口响应规范](api-response.md) · [智能体指南](../AGENTS.md) · [ERP 开发 Skill](../.agents/skills/erp-development/SKILL.md)
+[PRD 总目录](prd.md) · [项目架构](architecture.md) · [接口响应规范](api-response.md) · 智能体指南（`AGENTS.md`） · ERP 开发 Skill（`.agents/skills/erp-development/SKILL.md`）
 
 从用户要完成的工作出发，先说明业务结果，再用操作流程检验规则，最后确定技术方案。开发期间沿用同一组验收场景。本文适用于新功能与既有功能变更，旧模块随实际需求逐步整理。
 
@@ -30,13 +30,14 @@
 
 | 文件 | 在这里维护 | 起点 |
 | --- | --- | --- |
+| [文档首页](README.md) 与 [前端开发指南](frontend.md) | 独立交付入口、通用界面行为、枚举、联调顺序 | 模块特有的页面与操作放回交互稿 |
 | `docs/prd/<模块>.md` | 操作者、业务范围、术语、权限、状态、成功与失败结果、验收场景 | [PRD 模板](templates/prd.md) |
 | `docs/interaction/<模块>.md` | 入口、操作步骤、信息展示、默认值如何呈现、提示、输入保护与恢复 | [交互模板](templates/interaction.md) |
 | `docs/design/<模块>.md` | 用例与数据归属、接口提案、存储约束、事务顺序、兼容与验证计划 | [后端模板](templates/design.md) |
 | [PRD 总目录](prd.md) 与 [跨模块关联](prd/module-relations.md) | 模块编号、入口与交付状态，双方都依赖的关联规则 | 在原章节追加，双方引用同一条款 |
 | [项目架构](architecture.md) 与 [接口响应规范](api-response.md) | 公共分层、依赖、数据访问例外及通用 HTTP 契约 | 仅在公共约定或登记项变化时更新 |
-| [OpenAPI](../README.md#接口文档) | 已实现的路径、参数、请求响应、业务码和示例 | 随控制器、DTO 和 [接口注册](../src/http/openapi.rs) 维护 |
-| [AGENTS.md](../AGENTS.md) 与 [ERP 开发 Skill](../.agents/skills/erp-development/SKILL.md) | 项目必须遵守的约束与入口、执行这些约束的操作方法 | 通用流程引用本文，业务细节留在所属模块 |
+| [OpenAPI](openapi.json) | 已实现的路径、参数、请求响应、业务码和示例 | 随控制器、DTO 和接口注册（`src/http/openapi.rs`）维护 |
+| `AGENTS.md` 与 ERP 开发 Skill（`.agents/skills/erp-development/SKILL.md`） | 项目必须遵守的约束与入口、执行这些约束的操作方法 | 通用流程引用本文，业务细节留在所属模块 |
 
 **一条规则只在一个地方定义。** 例如「多家供应商时不默认选中」写在 PRD，交互稿描述如何展示家数和保留手选，后端稿说明如何去重计数和批量返回。已实现接口的精确字段以 OpenAPI 为准，发现与运行结果或 PRD 冲突时先核对版本、调用方和兼容要求，不能靠改写文档掩盖差异。
 
@@ -60,7 +61,7 @@
 
 从操作推导用例，确认批量读写需求、数据所有者、授权位置、事务范围和失败恢复。接口方案标明「现有」或「拟议」。涉及旧客户端和存量数据时，说明旧值含义、读写兼容、迁移及回退影响。
 
-实施前按 [PRD 5.2](prd.md#52-冲突确认) 解决影响本次行为的冲突。未决项只影响相关部分。实现遵循 [项目架构](architecture.md#目录与依赖) 和 [Loco 开发流程](../.agents/skills/loco/SKILL.md)，同步更新受影响的说明、OpenAPI 和测试。
+实施前按 [PRD 5.2](prd.md#52-冲突确认) 解决影响本次行为的冲突。未决项只影响相关部分。实现遵循 [项目架构](architecture.md#目录与依赖) 和 Loco 开发流程（`.agents/skills/loco/SKILL.md`），同步更新受影响的说明、OpenAPI 和测试。
 
 ### 4. 处理变更
 
@@ -76,6 +77,20 @@
 
 确认结论写回规则所属位置，清理过期的「待确认」和矛盾示例。保留有追溯价值的编号和变更原因。只改一项规则时无需重写整个模块。
 
+## 更新离线契约
+
+后端和 Swagger UI 共用 `src/http/openapi.rs` 中的 ApiDoc。修改接口声明后，在后端仓库根目录运行以下命令，无需连接数据库或启动服务。
+
+```sh
+cargo test --lib export_openapi_snapshot -- --ignored
+```
+
+命令重新生成 [openapi.json](openapi.json)。将生成文件与接口声明一起提交，不单独手改 JSON。操作标识须全局唯一，新增同名操作时优先给新操作加模块前缀，保留已发布标识。仅用于查询参数的枚举也要检查引用能否解析。更新方法、路径或枚举时同步核对[前端开发指南](frontend.md)和对应交互稿。
+
+配置专用测试库后，`cargo test --test mod -- published_contract_matches_offline_snapshot_and_has_unique_operation_ids` 会比较真实文档路由与离线 JSON，核对操作标识与比价排序枚举。联调环境须运行同一版后端。若在线与离线不一致，先核对服务构建版本及进程，再决定是否重新导出。
+
+发布给前端时复制整个 `docs/`。目录内使用相对链接。对于后端仓库内的代码、测试和命令，保留相对仓库根目录的文字路径，避免独立复制后产生失效链接。
+
 ## 文档检查
 
 在仓库根目录执行以下命令。文档检查脚本使用 Python 3.10 及以上版本的标准库，本地只读运行，不依赖数据库。
@@ -86,7 +101,7 @@ git diff --check
 git status --short
 ```
 
-[检查脚本](../scripts/check_docs.py) 扫描 `docs/`、项目 README、AGENTS 和 ERP Skill 的 Markdown 文件，检查常用行内本地链接、Markdown 标题锚点、代码围栏和标注为 `json` 的示例。发现问题时按文件和行号报告并非零退出。外部网址、复杂 Markdown 语法和业务含义需要另行核对。新文件也须检查，不能只看已跟踪文件的差异。
+检查脚本（`scripts/check_docs.py`）扫描 `docs/`、项目 README、AGENTS 和 ERP Skill 的 Markdown 文件，检查常用行内本地链接、Markdown 标题锚点、代码围栏和标注为 `json` 的示例。发现问题时按文件和行号报告并非零退出。外部网址、复杂 Markdown 语法和业务含义需要另行核对。新文件也须检查，不能只看已跟踪文件的差异。
 
 交付前由维护者或智能体逐项走查适用内容。
 
@@ -94,6 +109,6 @@ git status --short
 - [ ] 从一个真实入口走到最终结果，再由验收场景反查规则。核对默认选择、手工覆盖、失败恢复和多角色差异。
 - [ ] 检查关联双方和历史数据。复算金额、单位、精度、数量和分组，校对示例中相同 ID、状态和字段的含义。
 - [ ] 对照后端方案检查批量能力、数据归属、边界条件、事务失败和重试。已实现的行为还需对照运行入口、OpenAPI 与测试。
-- [ ] 按 [项目检查要求](../AGENTS.md#完成前的检查) 完成验证。交付说明分别写明改动范围、检查结果、未验证内容和仍需决定的事项。
+- [ ] 按项目检查要求（`AGENTS.md`）完成验证。交付说明分别写明改动范围、检查结果、未验证内容和仍需决定的事项。
 
 **采购走查示例**　从 [PRD 3.9.4](prd/purchases.md#394-供应商匹配与比价) 的首次采购走到 [比价面板](interaction/purchases.md#3-选择供应商和价格)，再核对 [批量匹配](design/purchases.md#31-选货和供应商)。手动绑定但从未成交的供应商能否出现？单价是否错误地被填为零？最后用 [P02、P14](prd/purchases.md#3910-验收场景) 回查确认前后及失败回滚。这里演示核对方法，具体规则由采购 PRD 维护。

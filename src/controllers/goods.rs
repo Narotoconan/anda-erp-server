@@ -57,6 +57,7 @@ pub async fn search(
 
 #[utoipa::path(
     get, path = "/api/goods/options", tag = OPENAPI_TAG, summary = "查询可关联的货物",
+    operation_id = "goods_list_options",
     description = "一次返回全部启用且未删除的货物档案。",
     security(("bearer_auth" = [])),
     responses(
@@ -76,6 +77,7 @@ pub async fn list_options(
 
 #[utoipa::path(
     get, path = "/api/goods/{id}", tag = OPENAPI_TAG, summary = "查询货物详情",
+    operation_id = "goods_show",
     security(("bearer_auth" = [])),
     params(("id" = String, Path, format = "uuid", description = "货物 ID")),
     responses(
@@ -120,6 +122,7 @@ pub async fn list_skus(
 
 #[utoipa::path(
     post, path = "/api/goods", tag = OPENAPI_TAG, summary = "新增货物",
+    operation_id = "goods_create",
     description = "仅超管和管理员可新增。品牌与货物节点组合唯一。建档时复制货物节点的默认规格并分别生成 SKU 编号。",
     security(("bearer_auth" = [])),
     request_body = CreateGoodsParams,
@@ -152,6 +155,7 @@ pub async fn create(
 
 #[utoipa::path(
     patch, path = "/api/goods/{id}", tag = OPENAPI_TAG, summary = "编辑货物",
+    operation_id = "goods_update",
     description = "至少提供一个可编辑字段。曾创建规格型号的货物固定品牌和货物节点，仍可编辑备注。",
     security(("bearer_auth" = [])),
     params(("id" = String, Path, format = "uuid", description = "货物 ID")),
@@ -180,6 +184,7 @@ pub async fn update(
 
 #[utoipa::path(
     put, path = "/api/goods/{id}/status", tag = OPENAPI_TAG, summary = "设置货物状态",
+    operation_id = "goods_set_status",
     description = "提交目标状态。重复提交当前状态时保留更新时间。",
     security(("bearer_auth" = [])),
     params(("id" = String, Path, format = "uuid", description = "货物 ID")),
@@ -206,6 +211,7 @@ pub async fn set_status(
 
 #[utoipa::path(
     delete, path = "/api/goods/{id}", tag = OPENAPI_TAG, summary = "删除货物",
+    operation_id = "goods_remove",
     description = "软删除已停用且没有未删除规格型号的货物。",
     security(("bearer_auth" = [])),
     params(("id" = String, Path, format = "uuid", description = "货物 ID")),

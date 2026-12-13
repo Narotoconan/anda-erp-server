@@ -1,6 +1,6 @@
 # 3.4 供应商管理
 
-[返回 PRD 总目录](../prd.md)
+[返回 PRD 总目录](../prd.md) · [操作与交互](../interaction/suppliers.md) · [后端与接口](../design/suppliers.md)
 
 ## 3.4.1 功能目标与范围
 
@@ -62,8 +62,9 @@
 | 3.4.10 | 手动添加一款商品，首次成交后重新查看，重复提交确认 | 始终只显示一条关系，来源可追溯，首次成交前无采购价 |
 | 3.4.10 | 普通用户尝试手动添加，再正常经办采购 | 手动添加被拒绝。确认成功后在供应货物中显示采购历史，确认失败则不增加来源 |
 | 3.4.11 | 点击总体评分，筛选星级和有评论的评价，再查看原单 | 三种角色均可查。筛选不改变总体评分。同名重建不继承旧评价 |
+| 3.4.4、3.4.5 | 修改联系人时将非线上来源改成线上店铺，但只填写平台 | 整次更新失败。原来源、联系人和更新时间均保留 |
 
-[供应商验收用例](../../tests/requests/suppliers.rs) · [关联选项回归](../../tests/requests/association_options.rs) · [供货与采购回归](../../tests/requests/purchases.rs) · [采购验收场景](purchases.md#3910-验收场景)
+供应商验收用例（`tests/requests/suppliers.rs`） · 关联选项回归（`tests/requests/association_options.rs`） · 供货与采购回归（`tests/requests/purchases.rs`） · [采购验收场景](purchases.md#3910-验收场景)
 
 ## 3.4.10 供应货物
 

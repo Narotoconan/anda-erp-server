@@ -38,6 +38,7 @@ fn sku(mut input: String) -> Result<String, ApiError> {
 
 #[utoipa::path(
     get, path = "/api/purchases", tag = OPENAPI_TAG, summary = "分页查询采购",
+    operation_id = "purchases_list",
     security(("bearer_auth" = [])),
     params(PaginationParams, PurchaseFilters),
     responses(
@@ -63,6 +64,7 @@ pub async fn list(
 
 #[utoipa::path(
     post, path = "/api/purchases", tag = OPENAPI_TAG, summary = "创建采购草稿",
+    operation_id = "purchases_create",
     security(("bearer_auth" = [])),
     description = "每次成功提交都会新建一份草稿。首次保存超时后请先查询采购列表，避免重复建单。",
     request_body = Draft,
@@ -91,6 +93,7 @@ pub async fn create(
 
 #[utoipa::path(
     get, path = "/api/purchases/{id}", tag = OPENAPI_TAG, summary = "查询采购详情",
+    operation_id = "purchases_show",
     security(("bearer_auth" = [])),
     params(("id" = String, Path, format = "uuid", description = "资源 ID")),
     responses(
@@ -112,6 +115,7 @@ pub async fn show(
 
 #[utoipa::path(
     put, path = "/api/purchases/{id}", tag = OPENAPI_TAG, summary = "整体替换采购草稿",
+    operation_id = "purchases_update",
     security(("bearer_auth" = [])),
     params(("id" = String, Path, format = "uuid", description = "资源 ID")),
     request_body = Draft,

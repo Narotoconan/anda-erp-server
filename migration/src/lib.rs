@@ -17,6 +17,7 @@ mod m20261207_130725_add_brands_company_name_unique_index;
 mod m20261210_152214_skus;
 mod m20261210_161103_add_default_skus_to_goods_categories;
 mod m20261212_154548_purchases;
+mod m20261213_092514_document_purchase_tables;
 pub struct Migrator;
 
 #[async_trait::async_trait]
@@ -38,6 +39,7 @@ impl MigratorTrait for Migrator {
             Box::new(m20261210_152214_skus::Migration),
             Box::new(m20261210_161103_add_default_skus_to_goods_categories::Migration),
             Box::new(m20261212_154548_purchases::Migration),
+            Box::new(m20261213_092514_document_purchase_tables::Migration),
             // inject-above（Loco 生成器会在此行上方注册迁移，请保留此标记。）
         ]
     }

@@ -12,6 +12,7 @@ use crate::controllers::{
 #[derive(OpenApi)]
 #[openapi(
     info(title = "Anda ERP 接口文档"),
+    components(schemas(crate::modules::purchases::CandidateSort)),
     paths(
         purchases::list,
         purchases::create,
@@ -58,6 +59,15 @@ use crate::controllers::{
     )
 )]
 pub struct ApiDoc;
+
+/// 仅在显式导出时写文件，使用与 Swagger UI 相同的声明，无须启动服务或连接数据库。
+#[cfg(test)]
+#[test]
+#[ignore = "更新 docs/openapi.json 时手动运行"]
+fn export_openapi_snapshot() {
+    let json = serde_json::to_string_pretty(&ApiDoc::openapi()).unwrap();
+    std::fs::write("docs/openapi.json", format!("{json}\n")).unwrap();
+}
 
 struct BearerAuth;
 

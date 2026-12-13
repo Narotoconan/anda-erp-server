@@ -26,6 +26,7 @@ pub const OPENAPI_TAG: &str = "供应商管理";
 
 #[utoipa::path(
     get, path = "/api/suppliers", tag = OPENAPI_TAG, summary = "分页查询供应商",
+    operation_id = "suppliers_list",
     description = "按创建时间倒序返回未删除供应商，默认包含启用和停用供应商。",
     security(("bearer_auth" = [])),
     params(SupplierFilters, PaginationParams),
@@ -55,6 +56,7 @@ pub async fn list(
 
 #[utoipa::path(
     get, path = "/api/suppliers/options", tag = OPENAPI_TAG, summary = "查询可关联的供应商",
+    operation_id = "suppliers_list_options",
     description = "返回全部启用且未删除的供应商选项。按创建时间倒序排列，同创建时间按名称正序排列。",
     security(("bearer_auth" = [])),
     responses(
@@ -77,6 +79,7 @@ pub async fn list_options(
 
 #[utoipa::path(
     get, path = "/api/suppliers/{id}", tag = OPENAPI_TAG, summary = "查询供应商详情",
+    operation_id = "suppliers_show",
     security(("bearer_auth" = [])),
     params(("id" = String, Path, format = "uuid", description = "供应商 ID")),
     responses(
@@ -99,6 +102,7 @@ pub async fn show(
 
 #[utoipa::path(
     post, path = "/api/suppliers", tag = OPENAPI_TAG, summary = "新增供应商",
+    operation_id = "suppliers_create",
     description = "超管和管理员可新增供应商。编号自动生成，状态默认启用。",
     security(("bearer_auth" = [])),
     request_body = CreateSupplierParams,
@@ -133,6 +137,7 @@ pub async fn create(
 
 #[utoipa::path(
     patch, path = "/api/suppliers/{id}", tag = OPENAPI_TAG, summary = "编辑供应商",
+    operation_id = "suppliers_update",
     description = "至少提供一个可编辑字段。联系人传空数组时清空。切换到线上店铺时须提供采购平台和店铺链接。",
     security(("bearer_auth" = [])),
     params(("id" = String, Path, format = "uuid", description = "供应商 ID")),
@@ -161,6 +166,7 @@ pub async fn update(
 
 #[utoipa::path(
     put, path = "/api/suppliers/{id}/status", tag = OPENAPI_TAG, summary = "设置供应商状态",
+    operation_id = "suppliers_set_status",
     description = "提交目标状态。重复提交当前状态时直接返回当前供应商。",
     security(("bearer_auth" = [])),
     params(("id" = String, Path, format = "uuid", description = "供应商 ID")),
@@ -187,6 +193,7 @@ pub async fn set_status(
 
 #[utoipa::path(
     delete, path = "/api/suppliers/{id}", tag = OPENAPI_TAG, summary = "删除供应商",
+    operation_id = "suppliers_remove",
     description = "软删除已停用供应商。",
     security(("bearer_auth" = [])),
     params(("id" = String, Path, format = "uuid", description = "供应商 ID")),

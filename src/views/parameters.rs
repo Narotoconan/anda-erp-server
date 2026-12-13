@@ -1,6 +1,6 @@
-//! 提取框架反序列化错误中的公开字段名。
+//! 共用参数解析与反序列化错误中的公开字段名提取。
 
-use std::error::Error;
+use std::{error::Error, fmt::Display, str::FromStr};
 
 use axum::extract::{
     rejection::{JsonRejection, PathRejection, QueryRejection},
@@ -30,6 +30,19 @@ where
         .as_deref()
         .filter(|value| !value.trim().is_empty())
         .map(|value| T::deserialize(value.into_deserializer()))
+        .transpose()
+}
+
+/// URL 中的数字、布尔值先跳过空白，再按各自的字符串格式解析。
+pub fn parse_optional_filter<'de, D, T>(deserializer: D) -> Result<Option<T>, D::Error>
+where
+    D: Deserializer<'de>,
+    T: FromStr,
+    T::Err: Display,
+{
+    let value: Option<String> = deserialize_optional_filter(deserializer)?;
+    value
+        .map(|s| s.parse().map_err(serde::de::Error::custom))
         .transpose()
 }
 

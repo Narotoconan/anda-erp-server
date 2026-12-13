@@ -10,6 +10,19 @@ use super::users::{self, SessionError};
 
 type WriteFuture<'a, T, E> = Pin<Box<dyn Future<Output = Result<T, E>> + Send + 'a>>;
 
+/// 先锁定操作者账号并复核管理权限，再由各模块取得档案行锁或类目表锁。
+pub(super) async fn authorize<E: From<SessionError>>(
+    txn: &DatabaseTransaction,
+    session: VerifiedSession,
+    forbidden: E,
+) -> Result<(), E> {
+    let actor = users::validate_session_for_write(txn, session).await?;
+    if !actor.role().is_admin_or_super_admin() {
+        return Err(forbidden);
+    }
+    Ok(())
+}
+
 pub(super) async fn run<T, E>(
     db: &DatabaseConnection,
     session: VerifiedSession,
@@ -22,11 +35,7 @@ where
 {
     db.transaction(move |txn| {
         Box::pin(async move {
-            // 账号撤权和档案写入按取得账号行锁的顺序生效。档案锁在账号锁之后获取。
-            let actor = users::validate_session_for_write(txn, session).await?;
-            if !actor.role().is_admin_or_super_admin() {
-                return Err(forbidden);
-            }
+            authorize(txn, session, forbidden).await?;
             operation(txn).await
         })
     })

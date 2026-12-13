@@ -25,6 +25,7 @@ pub const OPENAPI_TAG: &str = "用户管理";
 
 #[utoipa::path(
     get, path = "/api/users", tag = OPENAPI_TAG, summary = "分页查询用户",
+    operation_id = "users_list",
     description = "按创建时间倒序返回未删除用户。管理员仅能查询普通用户。",
     security(("bearer_auth" = [])),
     params(UserFilters, PaginationParams),
@@ -32,7 +33,9 @@ pub const OPENAPI_TAG: &str = "用户管理";
         (status = 200, description = "查询成功", body = ApiResponse<Page<UserResponse>>),
         (status = 400, description = "筛选或分页参数无效", body = ApiResponse<NoData>),
         (status = 401, description = "请登录或重新登录", body = ApiResponse<NoData>),
-        (status = 403, description = "无权查询用户列表", body = ApiResponse<NoData>)
+        (status = 403, description = "无权查询用户列表", body = ApiResponse<NoData>),
+        (status = 404, description = "当前用户不存在或已删除", body = ApiResponse<NoData>,
+            example = json!(ApiError::UserNotFound.body()))
     )
 )]
 #[debug_handler]
@@ -56,6 +59,7 @@ pub async fn list(
 
 #[utoipa::path(
     get, path = "/api/users/{id}", tag = OPENAPI_TAG, summary = "查询用户资料",
+    operation_id = "users_show",
     security(("bearer_auth" = [])),
     params(("id" = String, Path, format = "uuid", description = "用户 ID")),
     responses(
@@ -78,6 +82,7 @@ pub async fn show(
 
 #[utoipa::path(
     post, path = "/api/users", tag = OPENAPI_TAG, summary = "新增用户",
+    operation_id = "users_create",
     security(("bearer_auth" = [])),
     request_body = CreateUserParams,
     responses(
@@ -86,7 +91,9 @@ pub async fn show(
         (status = 400, description = "请求参数无效或用户名称已存在", body = ApiResponse<NoData>,
             example = json!(ApiError::DuplicateUsername.body())),
         (status = 401, description = "请登录或重新登录", body = ApiResponse<NoData>),
-        (status = 403, description = "无权创建该角色的用户", body = ApiResponse<NoData>)
+        (status = 403, description = "无权创建该角色的用户", body = ApiResponse<NoData>),
+        (status = 404, description = "当前用户不存在或已删除", body = ApiResponse<NoData>,
+            example = json!(ApiError::UserNotFound.body()))
     )
 )]
 #[debug_handler]
@@ -108,6 +115,7 @@ pub async fn create(
 
 #[utoipa::path(
     patch, path = "/api/users/{id}", tag = OPENAPI_TAG, summary = "编辑用户",
+    operation_id = "users_update",
     security(("bearer_auth" = [])),
     params(("id" = String, Path, format = "uuid", description = "用户 ID")),
     request_body = UpdateUserParams,
@@ -134,6 +142,7 @@ pub async fn update(
 
 #[utoipa::path(
     put, path = "/api/users/{id}/status", tag = OPENAPI_TAG, summary = "设置用户状态",
+    operation_id = "users_set_status",
     security(("bearer_auth" = [])),
     params(("id" = String, Path, format = "uuid", description = "用户 ID")),
     request_body = SetStatusParams,
@@ -159,6 +168,7 @@ pub async fn set_status(
 
 #[utoipa::path(
     delete, path = "/api/users/{id}", tag = OPENAPI_TAG, summary = "删除用户",
+    operation_id = "users_remove",
     security(("bearer_auth" = [])),
     params(("id" = String, Path, format = "uuid", description = "用户 ID")),
     responses(

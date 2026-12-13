@@ -389,7 +389,10 @@ async fn checks_unit_name_uniqueness_on_create_rename_and_type_change() {
             409,
             40912
         );
-        let as_unit = json!({"customer_type": "organization"});
+        let as_unit = json!({
+            "customer_type": "organization",
+            "contacts": [{"name": "张三", "contact_info": "012345"}]
+        });
         assert_api_error!(
             server
                 .patch(&second_path)
@@ -399,6 +402,7 @@ async fn checks_unit_name_uniqueness_on_create_rename_and_type_change() {
             409,
             40912
         );
+        assert_eq!(support::get(&server, &token, &second_path).await, renamed);
         let released = server
             .patch(&path(&unit))
             .authorization_bearer(&token)
@@ -414,6 +418,7 @@ async fn checks_unit_name_uniqueness_on_create_rename_and_type_change() {
             .await;
         converted.assert_status_ok();
         let converted = converted.json::<Value>()["data"].take();
+        assert_eq!(converted["contacts"][0]["contact_info"], "012345");
         assert_eq!(converted["customer_type"], "organization");
         assert_eq!(converted["code"], second_person["code"]);
         set_status(&server, &token, &converted, "disabled").await;

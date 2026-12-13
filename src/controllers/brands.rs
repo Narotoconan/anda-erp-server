@@ -25,6 +25,7 @@ pub const OPENAPI_TAG: &str = "品牌管理";
 
 #[utoipa::path(
     get, path = "/api/brands", tag = OPENAPI_TAG, summary = "分页查询品牌",
+    operation_id = "brands_list",
     description = "按创建时间倒序返回未删除品牌，默认包含启用和停用品牌。",
     security(("bearer_auth" = [])),
     params(BrandFilters, PaginationParams),
@@ -54,6 +55,7 @@ pub async fn list(
 
 #[utoipa::path(
     get, path = "/api/brands/options", tag = OPENAPI_TAG, summary = "查询可关联的品牌",
+    operation_id = "brands_list_options",
     description = "返回全部启用且未删除的品牌选项。按创建时间倒序排列，同创建时间按名称正序排列。",
     security(("bearer_auth" = [])),
     responses(
@@ -76,6 +78,7 @@ pub async fn list_options(
 
 #[utoipa::path(
     get, path = "/api/brands/{id}", tag = OPENAPI_TAG, summary = "查询品牌详情",
+    operation_id = "brands_show",
     security(("bearer_auth" = [])),
     params(("id" = String, Path, format = "uuid", description = "品牌 ID")),
     responses(
@@ -98,6 +101,7 @@ pub async fn show(
 
 #[utoipa::path(
     post, path = "/api/brands", tag = OPENAPI_TAG, summary = "新增品牌",
+    operation_id = "brands_create",
     description = "超管和管理员可新增品牌。编号自动生成，状态默认启用。",
     security(("bearer_auth" = [])),
     request_body = CreateBrandParams,
@@ -132,6 +136,7 @@ pub async fn create(
 
 #[utoipa::path(
     patch, path = "/api/brands/{id}", tag = OPENAPI_TAG, summary = "编辑品牌",
+    operation_id = "brands_update",
     description = "至少提供品牌名称、品牌企业名称或备注中的一项。品牌企业名称和备注可传 null 清空。",
     security(("bearer_auth" = [])),
     params(("id" = String, Path, format = "uuid", description = "品牌 ID")),
@@ -163,6 +168,7 @@ pub async fn update(
 
 #[utoipa::path(
     put, path = "/api/brands/{id}/status", tag = OPENAPI_TAG, summary = "设置品牌状态",
+    operation_id = "brands_set_status",
     description = "提交目标状态。重复提交当前状态时直接返回当前品牌。",
     security(("bearer_auth" = [])),
     params(("id" = String, Path, format = "uuid", description = "品牌 ID")),
@@ -189,6 +195,7 @@ pub async fn set_status(
 
 #[utoipa::path(
     delete, path = "/api/brands/{id}", tag = OPENAPI_TAG, summary = "删除品牌",
+    operation_id = "brands_remove",
     description = "软删除已停用品牌。",
     security(("bearer_auth" = [])),
     params(("id" = String, Path, format = "uuid", description = "品牌 ID")),

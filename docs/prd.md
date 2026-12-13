@@ -1,5 +1,7 @@
 # Anda ERP 产品需求文档（PRD）
 
+[文档首页](README.md) · [前端开发指南](frontend.md) · [离线 OpenAPI](openapi.json)
+
 ## 1 文档说明
 
 ### 1.1 阅读与引用
@@ -13,11 +15,10 @@
 | 内容 | 查阅入口 |
 | --- | --- |
 | 开发流程、文档分工、模板与检查 | [开发与文档规范](development.md) |
-| 接口路径、参数和响应字段 | [OpenAPI 入口](../README.md#接口文档) |
+| 接口路径、参数和响应字段 | [OpenAPI 入口](openapi.json) |
 | 通用响应、错误码、分页和关联选项契约 | [接口响应规范](api-response.md) |
 | 数据归属、代码边界和事务 | [项目架构](architecture.md) |
-| 规格型号（SKU）的业务规则、数据与接口 | [规格型号管理设计](SKU管理-简化版设计.md) |
-| 采购管理（后端已实现） | [业务规则与验收](prd/purchases.md) · [交互设计](interaction/purchases.md) · [后端与接口设计](design/purchases.md) |
+| 各模块业务规则、操作流程和接口设计 | [第 3 章 功能模块](#3-功能模块) |
 
 ## 2 产品目标与范围
 
@@ -42,17 +43,19 @@
 
 ## 3 功能模块
 
+模块名称链接到业务规则与验收。「交互」为前端操作建议，「后端」说明现有接口与实现边界。下表状态按后端交付情况标注。
+
 | 章节 | 模块 | 状态 | 功能范围 |
 | --- | --- | --- | --- |
-| 3.1 | [用户认证](prd/authentication.md) | 已实现 | 登录、查询当前账号、会话校验 |
-| 3.2 | [用户管理](prd/users.md) | 已实现 | 账号创建与查询、资料与角色、启停、软删除、密码设置 |
-| 3.3 | [品牌管理](prd/brands.md) | 已实现 | 品牌档案、管理查询、关联选项 |
-| 3.4 | [供应商管理](prd/suppliers.md) | 档案、供货范围及评分查询已实现 | 供应商档案、来源和采购渠道、联系人、管理查询、关联选项、供应货物、总体评分与评价明细 |
-| 3.5 | [货物类目](prd/goods-categories.md) | 已实现 | 类目管理树、详情、选项树、默认规格、启停级联和软删除 |
-| 3.6 | [客户管理](prd/customers.md) | 已实现 | 客户档案、联系人、管理查询、关联选项 |
-| 3.7 | [货物管理](prd/goods.md) | 已实现 | 品牌与货物节点建档、分页搜索、详情、关联选项、启停与软删除 |
-| 3.8 | [规格型号管理](prd/skus.md) | 已实现 | 档案内规格型号列表、跨档案分页检索、独立编号、编辑、启停与软删除 |
-| 3.9 | [采购管理](prd/purchases.md) | 后端已实现 | 采购命名、批量选货、按规格匹配与比价、草稿、按供应商拆单、历史查询、按采购单评价供应商及查看评论 |
+| 3.1 | [用户认证](prd/authentication.md) · [交互](interaction/authentication.md) · [后端](design/authentication.md) | 已实现 | 登录、查询当前账号、会话校验 |
+| 3.2 | [用户管理](prd/users.md) · [交互](interaction/users.md) · [后端](design/users.md) | 已实现 | 账号创建与查询、资料与角色、启停、软删除、密码设置 |
+| 3.3 | [品牌管理](prd/brands.md) · [交互](interaction/brands.md) · [后端](design/brands.md) | 已实现 | 品牌档案、管理查询、关联选项 |
+| 3.4 | [供应商管理](prd/suppliers.md) · [交互](interaction/suppliers.md) · [后端](design/suppliers.md) | 已实现 | 供应商档案、来源和采购渠道、联系人、管理查询、关联选项、供应货物、总体评分与评价明细 |
+| 3.5 | [货物类目](prd/goods-categories.md) · [交互](interaction/goods-categories.md) · [后端](design/goods-categories.md) | 已实现 | 类目管理树、详情、选项树、默认规格、启停级联和软删除 |
+| 3.6 | [客户管理](prd/customers.md) · [交互](interaction/customers.md) · [后端](design/customers.md) | 已实现 | 客户档案、联系人、管理查询、关联选项 |
+| 3.7 | [货物管理](prd/goods.md) · [交互](interaction/goods.md) · [后端](design/goods.md) | 已实现 | 品牌与货物节点建档、分页搜索、详情、关联选项、启停与软删除 |
+| 3.8 | [规格型号管理](prd/skus.md) · [交互](interaction/skus.md) · [后端](design/skus.md) | 已实现 | 档案内规格型号列表、跨档案分页检索、独立编号、编辑、启停与软删除 |
+| 3.9 | [采购管理](prd/purchases.md) · [交互](interaction/purchases.md) · [后端](design/purchases.md) | 已实现 | 采购命名、批量选货、按规格匹配与比价、草稿、按供应商拆单、历史查询、按采购单评价供应商及查看评论 |
 
 ## 4 跨模块关联
 
