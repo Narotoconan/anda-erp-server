@@ -102,7 +102,7 @@ pub async fn login(
     if account.status() != UserStatus::Enabled {
         return Err(UserError::InvalidCredentials);
     }
-    // 历史密码按已存哈希验证，新密码的长度规则仅用于建号和改密。
+    // 历史密码按已存哈希验证，新密码规则仅用于建号和改密。
     let (account, verified) = verify_password(account, password).await?;
     if !verified {
         return Err(UserError::InvalidCredentials);
@@ -386,7 +386,7 @@ mod tests {
 
     #[tokio::test]
     async fn rejects_passwords_outside_the_new_password_range() {
-        for invalid in ["1234567", &"甲".repeat(129)] {
+        for invalid in ["abc12", &format!("{}A1", "甲".repeat(63))] {
             assert!(matches!(
                 new_password_hash(invalid.to_owned(), "new_password").await,
                 Err(UserError::InvalidParameters(_))

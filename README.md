@@ -29,11 +29,11 @@ database:
 
 将示例中的用户名、密码、主机、端口和库名换成实际值。如果密码包含 `@`、`:`、`/` 等 URI 保留字符，请先进行百分号编码。Loco 会用本地配置覆盖 `config/development.yaml` 中的对应项。继续使用默认配置文件时，也可通过环境变量 `DATABASE_URL` 指定连接地址。
 
-首次运行时，先执行迁移建表，再创建登录账号并启动服务。请将命令中的示例密码换成自己的密码。
+首次运行时，先执行迁移建表，再创建登录账号并启动服务。请将示例密码换成自己的密码，长度为 6–64 个字符，须同时包含英文字母和数字。
 
 ```powershell
 cargo loco db migrate
-cargo loco task user:create username:erp_admin "nickname:ERP Admin" "password:REPLACE_ME" role:super_admin
+cargo loco task user:create username:erp_admin "nickname:ERP Admin" "password:REPLACE_ME_123" role:super_admin
 cargo loco start
 ```
 

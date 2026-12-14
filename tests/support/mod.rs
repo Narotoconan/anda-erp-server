@@ -7,7 +7,7 @@ use sea_orm::{
 };
 use uuid::Uuid;
 
-pub const PASSWORD: &str = "test-password";
+pub const PASSWORD: &str = "test-password1";
 
 /// 测试专用的查询结果，允许核对密码哈希和软删除状态。
 #[derive(FromQueryResult)]

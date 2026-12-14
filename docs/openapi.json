@@ -8889,7 +8889,11 @@
           "password": {
             "type": "string",
             "format": "password",
-            "writeOnly": true
+            "description": "须同时包含英文字母和数字，首尾空白计入长度。",
+            "writeOnly": true,
+            "maxLength": 64,
+            "minLength": 6,
+            "pattern": "[A-Za-z][\\s\\S]*[0-9]|[0-9][\\s\\S]*[A-Za-z]"
           },
           "role": {
             "$ref": "#/components/schemas/UserRole"
@@ -10158,7 +10162,11 @@
           "new_password": {
             "type": "string",
             "format": "password",
-            "writeOnly": true
+            "description": "须同时包含英文字母和数字，首尾空白计入长度。",
+            "writeOnly": true,
+            "maxLength": 64,
+            "minLength": 6,
+            "pattern": "[A-Za-z][\\s\\S]*[0-9]|[0-9][\\s\\S]*[A-Za-z]"
           },
           "old_password": {
             "type": [

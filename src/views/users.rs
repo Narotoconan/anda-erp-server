@@ -17,7 +17,14 @@ use super::{
 pub struct CreateUserParams {
     pub username: String,
     pub nickname: String,
-    #[schema(format = "password", write_only)]
+    /// 须同时包含英文字母和数字，首尾空白计入长度。
+    #[schema(
+        format = "password",
+        write_only,
+        min_length = 6,
+        max_length = 64,
+        pattern = r"[A-Za-z][\s\S]*[0-9]|[0-9][\s\S]*[A-Za-z]"
+    )]
     pub password: String,
     pub role: UserRole,
 }
@@ -42,7 +49,14 @@ pub struct SetStatusParams {
 pub struct SetPasswordParams {
     #[schema(format = "password", write_only)]
     pub old_password: Option<String>,
-    #[schema(format = "password", write_only)]
+    /// 须同时包含英文字母和数字，首尾空白计入长度。
+    #[schema(
+        format = "password",
+        write_only,
+        min_length = 6,
+        max_length = 64,
+        pattern = r"[A-Za-z][\s\S]*[0-9]|[0-9][\s\S]*[A-Za-z]"
+    )]
     pub new_password: String,
 }
 

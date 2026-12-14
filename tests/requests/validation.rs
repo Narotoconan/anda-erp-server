@@ -14,7 +14,7 @@ async fn http_and_cli_share_account_field_validation() {
         let token = login!(server, admin.username, PASSWORD);
         let username = "甲".repeat(64);
         let nickname = "丽".repeat(128);
-        let password = " 甲乙丙丁戊己 ";
+        let password = " A1甲乙 ";
         let created = server
             .post("/api/users")
             .authorization_bearer(&token)
@@ -48,7 +48,19 @@ async fn http_and_cli_share_account_field_validation() {
                 "nickname 不能包含控制字符",
             ),
             ("合法名称", "　", PASSWORD, "nickname 长度须为 2–128 个字符"),
-            ("合法名称", "昵称", "太短", "password 长度须为 8–128 个字符"),
+            ("合法名称", "昵称", "太短", "password 长度须为 6–64 个字符"),
+            (
+                "合法名称",
+                "昵称",
+                "abcdef",
+                "password 须同时包含英文字母和数字",
+            ),
+            (
+                "合法名称",
+                "昵称",
+                "123456",
+                "password 须同时包含英文字母和数字",
+            ),
         ] {
             let response = server
                 .post("/api/users")
@@ -120,9 +132,9 @@ async fn user_writes_preserve_permission_and_validation_order() {
         let response = server.put(&password_path).authorization_bearer(&owner_token)
             .json(&json!({"old_password": PASSWORD, "new_password": "short"})).await;
         assert_api_error!(response, 400, 40002);
-        assert_eq!(response.json::<Value>()["message"], "new_password 长度须为 8–128 个字符");
+        assert_eq!(response.json::<Value>()["message"], "new_password 长度须为 6–64 个字符");
 
-        let new_password = " 甲乙丙丁戊己 ";
+        let new_password = " a1甲乙 ";
         server.put(&password_path).authorization_bearer(&owner_token)
             .json(&json!({"old_password": PASSWORD, "new_password": new_password})).await
             .assert_status_ok();

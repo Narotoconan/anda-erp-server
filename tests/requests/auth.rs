@@ -97,7 +97,12 @@ async fn login_accepts_a_short_historical_password_hash() {
             .json(&json!({"username": " OLD_ACCOUNT ", "password": "old"}))
             .await;
         response.assert_status_ok();
-        assert_eq!(response.json::<Value>()["data"]["username"], "old_account");
+        let data = &response.json::<Value>()["data"];
+        assert_eq!(data["username"], "old_account");
+        let path = format!("/api/users/{}/password", data["id"].as_str().unwrap());
+        server.put(&path).authorization_bearer(data["token"].as_str().unwrap())
+            .json(&json!({"old_password": "old", "new_password": "abc123"}))
+            .await.assert_status_ok();
     })
     .await;
 }

@@ -11,7 +11,9 @@
 | 账号列表 | GET /api/users。按创建时间、ID 倒序分页。显示用户名、昵称、角色、状态、创建时间。按 id、username、nickname、role、status 查询 |
 | 新建账号 | 用户名 2–64 字符、昵称 2–128 字符、角色和密码必填。管理员仅可选普通用户。确认密码可在本地比对，不提交确认字段 |
 | 详情与编辑 | GET /api/users/{id}。回填 username、nickname 和 role，状态单独修改。支持权限范围内的编辑、启停和删除 |
-| 设置密码 | PUT /api/users/{id}/password。本人提交 old_password 和 new_password，超管重置他人仅提交 new_password。新密码 8–128 字符 |
+| 设置密码 | PUT /api/users/{id}/password。本人提交 old_password 和 new_password，超管重置他人仅提交 new_password |
+
+新建账号和设置密码时，在新密码框旁提示「6–64 个字符，须同时包含英文字母和数字」。首尾空白保留并计入长度。旧密码按原值提交。 [3.2.8 设置密码](../prd/users.md#328-设置密码)
 
 资料编辑和设置密码分开。用户名重复和最后一名启用超管保护沿用 40002，显示后端提示。提交失败不得清空其他已编辑资料。
 

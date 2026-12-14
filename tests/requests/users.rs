@@ -172,7 +172,7 @@ async fn manages_users_and_reuses_only_deleted_usernames() {
         assert_api_error!(server.put(&status_path).authorization_bearer(&token)
             .json(&json!({"status": "enabled"})).await, 404, 40402);
         assert_api_error!(server.put(&format!("{path}/password")).authorization_bearer(&token)
-            .json(&json!({"new_password": "new-password"})).await, 404, 40402);
+            .json(&json!({"new_password": "new-password1"})).await, 404, 40402);
         create_account(&ctx, "  a_LICE  ", "Replacement", PASSWORD, "user").await.unwrap();
         assert_ne!(AccountRow::by_username(&ctx.db, "a_LICE").await.id, id);
         let duplicate = server.post("/api/users").authorization_bearer(&token).json(&input).await;
@@ -458,7 +458,7 @@ async fn enforces_role_boundaries_and_revokes_changed_or_disabled_credentials() 
             .json(&json!({"username": "new_root", "nickname": "Other", "role": "super_admin", "password": PASSWORD}))
             .await, 403, 40301);
         assert_api_error!(server.put(&password_path).authorization_bearer(&admin_token)
-            .json(&json!({"new_password": "new-password"})).await, 403, 40301);
+            .json(&json!({"new_password": "new-password1"})).await, 403, 40301);
         assert_api_error!(server.delete(&root_path).authorization_bearer(&admin_token).await, 403, 40301);
         assert_api_error!(server.put(&format!("{root_path}/status")).authorization_bearer(&admin_token)
             .json(&json!({"status": "disabled"})).await, 403, 40301);
@@ -471,32 +471,37 @@ async fn enforces_role_boundaries_and_revokes_changed_or_disabled_credentials() 
         server.delete(&location).authorization_bearer(&admin_token).await.assert_status_ok();
 
         assert_api_error!(server.put(&password_path).authorization_bearer(&user_token)
-            .json(&json!({"old_password": "wrong", "new_password": "new-password"})).await, 400, 40002);
+            .json(&json!({"old_password": "wrong", "new_password": "new-password1"})).await, 400, 40002);
         assert_eq!(AccountRow::by_id(&ctx.db, user.id).await.updated_at, user.updated_at);
         server.put(&password_path).authorization_bearer(&user_token)
-            .json(&json!({"old_password": PASSWORD, "new_password": "new-password"})).await.assert_status_ok();
+            .json(&json!({"old_password": PASSWORD, "new_password": "new-password1"})).await.assert_status_ok();
         assert_api_error!(server.get(&user_path).authorization_bearer(&user_token).await, 401, 40102);
-        let changed_token = login!(server, &user.username, "new-password");
+        let changed_token = login!(server, &user.username, "new-password1");
 
         server.put(&status_path).authorization_bearer(&admin_token)
             .json(&json!({"status": "disabled"})).await.assert_status_ok();
         assert_api_error!(server.get("/api/auth/current").authorization_bearer(&changed_token).await, 401, 40102);
         let disabled_login = server.post("/api/auth/login")
-            .json(&json!({"username": user.username, "password": "new-password"})).await;
+            .json(&json!({"username": user.username, "password": "new-password1"})).await;
         assert_api_error!(disabled_login, 401, 40101);
         server.put(&status_path).authorization_bearer(&root_token)
             .json(&json!({"status": "enabled"})).await.assert_status_ok();
         assert_api_error!(server.get(&user_path).authorization_bearer(&changed_token).await, 401, 40102);
-        let enabled_token = login!(server, &user.username, "new-password");
+        let enabled_token = login!(server, &user.username, "new-password1");
+        let invalid = server.put(&password_path).authorization_bearer(&root_token)
+            .json(&json!({"new_password": "abcdef"})).await;
+        assert_api_error!(invalid, 400, 40002);
+        assert_eq!(invalid.json::<Value>()["message"], "new_password 须同时包含英文字母和数字");
+        server.get(&user_path).authorization_bearer(&enabled_token).await.assert_status_ok();
         server.put(&password_path).authorization_bearer(&root_token)
-            .json(&json!({"new_password": "reset-password"})).await.assert_status_ok();
+            .json(&json!({"new_password": "reset-password2"})).await.assert_status_ok();
         assert_api_error!(server.get(&user_path).authorization_bearer(&enabled_token).await, 401, 40102);
-        let reset_token = login!(server, &user.username, "reset-password");
+        let reset_token = login!(server, &user.username, "reset-password2");
         server.get(&user_path).authorization_bearer(&reset_token).await.assert_status_ok();
         server.patch(&user_path).authorization_bearer(&admin_token)
             .json(&json!({"nickname": "Updated profile"})).await.assert_status_ok();
         assert_api_error!(server.get(&user_path).authorization_bearer(&reset_token).await, 401, 40102);
-        let profile_token = login!(server, &user.username, "reset-password");
+        let profile_token = login!(server, &user.username, "reset-password2");
         server.get(&user_path).authorization_bearer(&profile_token).await.assert_status_ok();
         assert_api_error!(server.patch(&user_path).authorization_bearer(&root_token)
             .json(&json!({"username": null, "nickname": null, "role": null})).await, 400, 40002);

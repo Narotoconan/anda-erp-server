@@ -17,7 +17,7 @@ struct AccountNames<'a> {
 
 #[derive(Validate)]
 struct NewPassword<'a> {
-    #[validate(length(min = 8, max = 128))]
+    #[validate(length(min = 6, max = 64))]
     password: &'a str,
 }
 
@@ -53,7 +53,13 @@ pub(super) fn validate_new_password(password: &str, field: &'static str) -> User
     // 密码按原样检查，首尾空白也计入长度。
     NewPassword { password }
         .validate()
-        .map_err(|_| UserError::invalid_field(field, "长度须为 8–128 个字符"))
+        .map_err(|_| UserError::invalid_field(field, "长度须为 6–64 个字符"))?;
+    if !password.bytes().any(|byte| byte.is_ascii_alphabetic())
+        || !password.bytes().any(|byte| byte.is_ascii_digit())
+    {
+        return Err(UserError::invalid_field(field, "须同时包含英文字母和数字"));
+    }
+    Ok(())
 }
 
 fn no_control_characters(value: &str) -> Result<(), ValidationError> {
@@ -100,7 +106,17 @@ mod tests {
 
     #[test]
     fn accepts_new_password_length_boundaries_including_whitespace() {
-        assert!(validate_new_password(" 甲乙丙丁戊己 ", "password").is_ok());
-        assert!(validate_new_password(&"甲".repeat(128), "password").is_ok());
+        assert!(validate_new_password(" A1甲! ", "password").is_ok());
+        assert!(validate_new_password(&format!("{}z0", "甲".repeat(62)), "password").is_ok());
+    }
+
+    #[test]
+    fn requires_ascii_letters_and_digits_in_new_passwords() {
+        for password in ["abcdef", "123456", "甲乙丙丁戊1", "Ａ12345", "abcde１"] {
+            assert!(matches!(
+                validate_new_password(password, "password"),
+                Err(UserError::InvalidParameters(_))
+            ));
+        }
     }
 }
