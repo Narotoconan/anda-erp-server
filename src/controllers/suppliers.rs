@@ -87,7 +87,7 @@ pub async fn list_options(
         (status = 400, description = "供应商 ID 无效", body = ApiResponse<NoData>),
         (status = 401, description = "请登录或重新登录", body = ApiResponse<NoData>),
         (status = 404, description = "供应商不存在或已删除", body = ApiResponse<NoData>,
-            example = json!(ApiError::SupplierNotFound.body()))
+            example = json!(ApiError::from(suppliers::SupplierError::NotFound).body()))
     )
 )]
 #[debug_handler]
@@ -113,7 +113,7 @@ pub async fn show(
         (status = 401, description = "请登录或重新登录", body = ApiResponse<NoData>),
         (status = 403, description = "无权新增供应商", body = ApiResponse<NoData>),
         (status = 409, description = "供应商名称已存在", body = ApiResponse<NoData>,
-            example = json!(ApiError::DuplicateSupplierName.body()))
+            example = json!(ApiError::from(suppliers::SupplierError::DuplicateName).body()))
     )
 )]
 #[debug_handler]
@@ -149,7 +149,7 @@ pub async fn create(
         (status = 403, description = "无权编辑供应商", body = ApiResponse<NoData>),
         (status = 404, description = "供应商不存在或已删除", body = ApiResponse<NoData>),
         (status = 409, description = "供应商名称已存在", body = ApiResponse<NoData>,
-            example = json!(ApiError::DuplicateSupplierName.body()))
+            example = json!(ApiError::from(suppliers::SupplierError::DuplicateName).body()))
     )
 )]
 #[debug_handler]
@@ -204,7 +204,7 @@ pub async fn set_status(
         (status = 403, description = "无权删除供应商", body = ApiResponse<NoData>),
         (status = 404, description = "供应商不存在或已删除", body = ApiResponse<NoData>),
         (status = 409, description = "请先停用供应商", body = ApiResponse<NoData>,
-            example = json!(ApiError::DeleteEnabledSupplier.body()))
+            example = json!(ApiError::from(suppliers::SupplierError::DeleteEnabled).body()))
     )
 )]
 #[debug_handler]

@@ -8,7 +8,7 @@
 
 - POST /api/goods/search?page=1&page_size=20 按创建时间、ID 倒序分页。请求体可传 brand_ids、goods_category_ids、status、keyword。建议列为货物编码、展示名称、统计单位、关联状态、货物状态及操作。规格列表从档案进入。
 - 新增页依次提供品牌、货物节点和备注。使用 GET /api/brands/options 与 GET /api/goods-categories/options。名称、编码和统计单位只读，备注最多 255 字符。货物节点的默认规格需查节点详情取得。
-- 编辑用 GET /api/goods/{id} 回填备注、brand.id 和 goods_category.id。提交时用 brand_id、goods_category_id。列表不包含备注。40914 表示组合重复，40919 表示归属已固定，40926 表示仍有在册规格。
+- 编辑用 GET /api/goods/{id} 回填备注、brand.id 和 goods_category.id。提交时用 brand_id、goods_category_id。列表不包含备注。40901 表示组合重复，40907 表示归属已固定，40904 表示仍有在册规格。
 
 ## 建档与选货
 

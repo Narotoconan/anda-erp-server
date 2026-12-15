@@ -370,7 +370,7 @@
                   "duplicate_company_name": {
                     "summary": "品牌企业名称已存在",
                     "value": {
-                      "code": 40920,
+                      "code": 40902,
                       "data": null,
                       "message": "品牌企业名称已存在"
                     }
@@ -490,7 +490,7 @@
                   "$ref": "#/components/schemas/ApiResponse_NoData"
                 },
                 "example": {
-                  "code": 40403,
+                  "code": 40402,
                   "data": null,
                   "message": "品牌不存在"
                 }
@@ -687,7 +687,7 @@
                   "duplicate_company_name": {
                     "summary": "品牌企业名称已存在",
                     "value": {
-                      "code": 40920,
+                      "code": 40902,
                       "data": null,
                       "message": "品牌企业名称已存在"
                     }
@@ -975,7 +975,7 @@
                   "$ref": "#/components/schemas/ApiResponse_NoData"
                 },
                 "example": {
-                  "code": 40912,
+                  "code": 40902,
                   "data": null,
                   "message": "单位客户名称已存在"
                 }
@@ -1085,7 +1085,7 @@
                   "$ref": "#/components/schemas/ApiResponse_NoData"
                 },
                 "example": {
-                  "code": 40407,
+                  "code": 40402,
                   "data": null,
                   "message": "客户不存在"
                 }
@@ -1167,7 +1167,7 @@
                   "$ref": "#/components/schemas/ApiResponse_NoData"
                 },
                 "example": {
-                  "code": 40407,
+                  "code": 40402,
                   "data": null,
                   "message": "客户不存在"
                 }
@@ -1182,7 +1182,7 @@
                   "$ref": "#/components/schemas/ApiResponse_NoData"
                 },
                 "example": {
-                  "code": 40913,
+                  "code": 40903,
                   "data": null,
                   "message": "请先停用客户"
                 }
@@ -1274,7 +1274,7 @@
                   "$ref": "#/components/schemas/ApiResponse_NoData"
                 },
                 "example": {
-                  "code": 40407,
+                  "code": 40402,
                   "data": null,
                   "message": "客户不存在"
                 }
@@ -1289,7 +1289,7 @@
                   "$ref": "#/components/schemas/ApiResponse_NoData"
                 },
                 "example": {
-                  "code": 40912,
+                  "code": 40902,
                   "data": null,
                   "message": "单位客户名称已存在"
                 }
@@ -1383,7 +1383,7 @@
                   "$ref": "#/components/schemas/ApiResponse_NoData"
                 },
                 "example": {
-                  "code": 40407,
+                  "code": 40402,
                   "data": null,
                   "message": "客户不存在"
                 }
@@ -1483,7 +1483,7 @@
                   "$ref": "#/components/schemas/ApiResponse_NoData"
                 },
                 "example": {
-                  "code": 40914,
+                  "code": 40901,
                   "data": null,
                   "message": "货物组合已存在"
                 }
@@ -1638,7 +1638,7 @@
                   "$ref": "#/components/schemas/ApiResponse_NoData"
                 },
                 "example": {
-                  "code": 40406,
+                  "code": 40402,
                   "data": null,
                   "message": "上级类目不存在"
                 }
@@ -1656,7 +1656,7 @@
                   "depth_limit": {
                     "summary": "超出层级限制",
                     "value": {
-                      "code": 40909,
+                      "code": 40907,
                       "data": null,
                       "message": "类目最多六层"
                     }
@@ -1664,7 +1664,7 @@
                   "duplicate_name": {
                     "summary": "类目名称已存在",
                     "value": {
-                      "code": 40906,
+                      "code": 40902,
                       "data": null,
                       "message": "类目名称已存在"
                     }
@@ -1672,7 +1672,7 @@
                   "parent_disabled": {
                     "summary": "上级已停用",
                     "value": {
-                      "code": 40908,
+                      "code": 40905,
                       "data": null,
                       "message": "请先启用上级类目"
                     }
@@ -1680,7 +1680,7 @@
                   "parent_type": {
                     "summary": "上级类型不符",
                     "value": {
-                      "code": 40907,
+                      "code": 40908,
                       "data": null,
                       "message": "上级类目须为分类节点"
                     }
@@ -1792,7 +1792,7 @@
                   "$ref": "#/components/schemas/ApiResponse_NoData"
                 },
                 "example": {
-                  "code": 40405,
+                  "code": 40402,
                   "data": null,
                   "message": "货物类目不存在"
                 }
@@ -1874,7 +1874,7 @@
                   "$ref": "#/components/schemas/ApiResponse_NoData"
                 },
                 "example": {
-                  "code": 40405,
+                  "code": 40402,
                   "data": null,
                   "message": "货物类目不存在"
                 }
@@ -1892,7 +1892,7 @@
                   "enabled": {
                     "summary": "类目仍启用",
                     "value": {
-                      "code": 40910,
+                      "code": 40903,
                       "data": null,
                       "message": "请先停用类目"
                     }
@@ -1900,7 +1900,7 @@
                   "has_children": {
                     "summary": "仍有未删除子节点",
                     "value": {
-                      "code": 40911,
+                      "code": 40904,
                       "data": null,
                       "message": "请先删除下级类目"
                     }
@@ -1994,7 +1994,7 @@
                   "$ref": "#/components/schemas/ApiResponse_NoData"
                 },
                 "example": {
-                  "code": 40405,
+                  "code": 40402,
                   "data": null,
                   "message": "货物类目不存在"
                 }
@@ -2009,7 +2009,7 @@
                   "$ref": "#/components/schemas/ApiResponse_NoData"
                 },
                 "example": {
-                  "code": 40906,
+                  "code": 40902,
                   "data": null,
                   "message": "类目名称已存在"
                 }
@@ -2103,7 +2103,7 @@
                   "$ref": "#/components/schemas/ApiResponse_NoData"
                 },
                 "example": {
-                  "code": 40405,
+                  "code": 40402,
                   "data": null,
                   "message": "货物类目不存在"
                 }
@@ -2118,7 +2118,7 @@
                   "$ref": "#/components/schemas/ApiResponse_NoData"
                 },
                 "example": {
-                  "code": 40908,
+                  "code": 40905,
                   "data": null,
                   "message": "请先启用上级类目"
                 }
@@ -2402,7 +2402,7 @@
                   "goods_enabled": {
                     "summary": "货物仍在启用",
                     "value": {
-                      "code": 40915,
+                      "code": 40903,
                       "data": null,
                       "message": "请先停用货物"
                     }
@@ -2410,7 +2410,7 @@
                   "goods_has_live_skus": {
                     "summary": "货物仍有未删除的规格型号",
                     "value": {
-                      "code": 40926,
+                      "code": 40904,
                       "data": null,
                       "message": "请先删除货物档案下的全部规格型号"
                     }
@@ -2514,7 +2514,7 @@
                   "$ref": "#/components/schemas/ApiResponse_NoData"
                 },
                 "example": {
-                  "code": 40919,
+                  "code": 40907,
                   "data": null,
                   "message": "货物已有规格型号记录，品牌和货物节点不可更换"
                 }
@@ -2845,7 +2845,7 @@
             }
           },
           "404": {
-            "description": "40411 采购单不存在",
+            "description": "40402 采购单不存在",
             "content": {
               "application/json": {
                 "schema": {
@@ -2944,7 +2944,7 @@
             }
           },
           "404": {
-            "description": "40411 采购单不存在",
+            "description": "40402 采购单不存在",
             "content": {
               "application/json": {
                 "schema": {
@@ -3189,7 +3189,7 @@
             }
           },
           "404": {
-            "description": "40404 指定供应商不存在",
+            "description": "40402 指定供应商不存在",
             "content": {
               "application/json": {
                 "schema": {
@@ -3199,7 +3199,7 @@
             }
           },
           "409": {
-            "description": "40927 指定供应商停用",
+            "description": "40905 指定供应商停用",
             "content": {
               "application/json": {
                 "schema": {
@@ -3371,7 +3371,7 @@
             }
           },
           "404": {
-            "description": "40404 供应商、40407 客户或 40409 规格不存在",
+            "description": "40402 供应商、客户或规格不存在",
             "content": {
               "application/json": {
                 "schema": {
@@ -3381,7 +3381,7 @@
             }
           },
           "409": {
-            "description": "40925 规格不可选、40927 供应商停用或 40928 客户停用",
+            "description": "40925 规格不可选、40905 供应商或客户停用",
             "content": {
               "application/json": {
                 "schema": {
@@ -3449,7 +3449,7 @@
             }
           },
           "404": {
-            "description": "40410 采购不存在",
+            "description": "40402 采购不存在",
             "content": {
               "application/json": {
                 "schema": {
@@ -3525,7 +3525,7 @@
             }
           },
           "404": {
-            "description": "40410 采购、40404 供应商、40407 客户或 40409 规格不存在",
+            "description": "40402 采购、供应商、客户或规格不存在",
             "content": {
               "application/json": {
                 "schema": {
@@ -3535,7 +3535,7 @@
             }
           },
           "409": {
-            "description": "40925 规格不可选、40927 供应商停用、40928 客户停用、40929 版本过期或 40930 已确认",
+            "description": "40925 规格不可选、40905 供应商或客户停用、40906 版本过期或 40907 已确认",
             "content": {
               "application/json": {
                 "schema": {
@@ -3613,7 +3613,7 @@
             }
           },
           "404": {
-            "description": "40410 采购不存在",
+            "description": "40402 采购不存在",
             "content": {
               "application/json": {
                 "schema": {
@@ -3623,7 +3623,7 @@
             }
           },
           "409": {
-            "description": "40929 版本过期、40930 已确认或 40932 明细不完整",
+            "description": "40906 版本过期、40907 已确认或 40932 明细不完整",
             "content": {
               "application/json": {
                 "schema": {
@@ -3700,7 +3700,7 @@
             }
           },
           "404": {
-            "description": "40410 采购不存在",
+            "description": "40402 采购不存在",
             "content": {
               "application/json": {
                 "schema": {
@@ -3710,7 +3710,7 @@
             }
           },
           "409": {
-            "description": "40929 版本过期、40930 已确认或 40932 明细不完整",
+            "description": "40906 版本过期、40907 已确认或 40932 明细不完整",
             "content": {
               "application/json": {
                 "schema": {
@@ -3924,7 +3924,7 @@
                   "duplicate_name": {
                     "summary": "名称已存在",
                     "value": {
-                      "code": 40921,
+                      "code": 40902,
                       "data": null,
                       "message": "该货物档案下的规格型号名称已存在"
                     }
@@ -3940,7 +3940,7 @@
                   "goods_disabled": {
                     "summary": "货物档案已停用",
                     "value": {
-                      "code": 40923,
+                      "code": 40905,
                       "data": null,
                       "message": "请先启用所属货物档案"
                     }
@@ -4102,7 +4102,7 @@
                   "$ref": "#/components/schemas/ApiResponse_NoData"
                 },
                 "example": {
-                  "code": 40922,
+                  "code": 40903,
                   "data": null,
                   "message": "请先停用规格型号"
                 }
@@ -4204,7 +4204,7 @@
                   "$ref": "#/components/schemas/ApiResponse_NoData"
                 },
                 "example": {
-                  "code": 40921,
+                  "code": 40902,
                   "data": null,
                   "message": "该货物档案下的规格型号名称已存在"
                 }
@@ -4482,7 +4482,7 @@
                   "$ref": "#/components/schemas/ApiResponse_NoData"
                 },
                 "example": {
-                  "code": 40904,
+                  "code": 40902,
                   "data": null,
                   "message": "供应商名称已存在"
                 }
@@ -4592,7 +4592,7 @@
                   "$ref": "#/components/schemas/ApiResponse_NoData"
                 },
                 "example": {
-                  "code": 40404,
+                  "code": 40402,
                   "data": null,
                   "message": "供应商不存在"
                 }
@@ -4684,7 +4684,7 @@
                   "$ref": "#/components/schemas/ApiResponse_NoData"
                 },
                 "example": {
-                  "code": 40905,
+                  "code": 40903,
                   "data": null,
                   "message": "请先停用供应商"
                 }
@@ -4786,7 +4786,7 @@
                   "$ref": "#/components/schemas/ApiResponse_NoData"
                 },
                 "example": {
-                  "code": 40904,
+                  "code": 40902,
                   "data": null,
                   "message": "供应商名称已存在"
                 }
@@ -4853,7 +4853,7 @@
             }
           },
           "404": {
-            "description": "40404 供应商不存在",
+            "description": "40402 供应商不存在",
             "content": {
               "application/json": {
                 "schema": {
@@ -4977,7 +4977,7 @@
             }
           },
           "404": {
-            "description": "40404 供应商不存在",
+            "description": "40402 供应商不存在",
             "content": {
               "application/json": {
                 "schema": {
@@ -5070,7 +5070,7 @@
             }
           },
           "404": {
-            "description": "40404 供应商不存在",
+            "description": "40402 供应商不存在",
             "content": {
               "application/json": {
                 "schema": {
@@ -5156,7 +5156,7 @@
             }
           },
           "404": {
-            "description": "40404 供应商或 40409 规格不存在",
+            "description": "40402 供应商或规格不存在",
             "content": {
               "application/json": {
                 "schema": {
@@ -5166,7 +5166,7 @@
             }
           },
           "409": {
-            "description": "40925 规格不可选或 40927 供应商停用",
+            "description": "40925 规格不可选或 40905 供应商停用",
             "content": {
               "application/json": {
                 "schema": {
@@ -5450,7 +5450,7 @@
             }
           },
           "400": {
-            "description": "请求参数无效或用户名称已存在",
+            "description": "请求参数无效",
             "content": {
               "application/json": {
                 "schema": {
@@ -5459,7 +5459,7 @@
                 "example": {
                   "code": 40002,
                   "data": null,
-                  "message": "用户名称已存在"
+                  "message": "username 为必填项"
                 }
               }
             }
@@ -5495,6 +5495,21 @@
                   "code": 40402,
                   "data": null,
                   "message": "用户不存在"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "40902 用户名称已存在",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse_NoData"
+                },
+                "example": {
+                  "code": 40902,
+                  "data": null,
+                  "message": "用户名称已存在"
                 }
               }
             }
@@ -5614,7 +5629,7 @@
             }
           },
           "400": {
-            "description": "参数无效或会删除最后一个启用的超管",
+            "description": "参数无效",
             "content": {
               "application/json": {
                 "schema": {
@@ -5649,6 +5664,21 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ApiResponse_NoData"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "40907 至少保留一个启用的超管",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse_NoData"
+                },
+                "example": {
+                  "code": 40907,
+                  "data": null,
+                  "message": "至少保留一个启用的超管"
                 }
               }
             }
@@ -5700,7 +5730,7 @@
             }
           },
           "400": {
-            "description": "参数无效、名称重复或会移除最后一个启用的超管",
+            "description": "参数无效",
             "content": {
               "application/json": {
                 "schema": {
@@ -5735,6 +5765,21 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ApiResponse_NoData"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "40902 用户名称已存在或40907 至少保留一个启用的超管",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse_NoData"
+                },
+                "example": {
+                  "code": 40907,
+                  "data": null,
+                  "message": "至少保留一个启用的超管"
                 }
               }
             }
@@ -5877,7 +5922,7 @@
             }
           },
           "400": {
-            "description": "参数无效或会禁用最后一个启用的超管",
+            "description": "参数无效",
             "content": {
               "application/json": {
                 "schema": {
@@ -5912,6 +5957,21 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ApiResponse_NoData"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "40907 至少保留一个启用的超管",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse_NoData"
+                },
+                "example": {
+                  "code": 40907,
+                  "data": null,
+                  "message": "至少保留一个启用的超管"
                 }
               }
             }

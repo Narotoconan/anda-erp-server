@@ -35,7 +35,7 @@ pub const OPENAPI_TAG: &str = "用户管理";
         (status = 401, description = "请登录或重新登录", body = ApiResponse<NoData>),
         (status = 403, description = "无权查询用户列表", body = ApiResponse<NoData>),
         (status = 404, description = "当前用户不存在或已删除", body = ApiResponse<NoData>,
-            example = json!(ApiError::UserNotFound.body()))
+            example = json!(ApiError::from(users::UserError::NotFound).body()))
     )
 )]
 #[debug_handler]
@@ -88,12 +88,14 @@ pub async fn show(
     responses(
         (status = 201, description = "创建成功", body = ApiResponse<UserResponse>,
             headers(("Location" = String, description = "新用户资源地址"))),
-        (status = 400, description = "请求参数无效或用户名称已存在", body = ApiResponse<NoData>,
-            example = json!(ApiError::DuplicateUsername.body())),
+        (status = 400, description = "请求参数无效", body = ApiResponse<NoData>,
+            example = json!(ApiError::invalid_field("username", "为必填项").body())),
+        (status = 409, description = "40902 用户名称已存在", body = ApiResponse<NoData>,
+            example = json!(ApiError::from(users::UserError::DuplicateUsername).body())),
         (status = 401, description = "请登录或重新登录", body = ApiResponse<NoData>),
         (status = 403, description = "无权创建该角色的用户", body = ApiResponse<NoData>),
         (status = 404, description = "当前用户不存在或已删除", body = ApiResponse<NoData>,
-            example = json!(ApiError::UserNotFound.body()))
+            example = json!(ApiError::from(users::UserError::NotFound).body()))
     )
 )]
 #[debug_handler]
@@ -121,7 +123,9 @@ pub async fn create(
     request_body = UpdateUserParams,
     responses(
         (status = 200, description = "更新成功", body = ApiResponse<UserResponse>),
-        (status = 400, description = "参数无效、名称重复或会移除最后一个启用的超管", body = ApiResponse<NoData>),
+        (status = 400, description = "参数无效", body = ApiResponse<NoData>),
+        (status = 409, description = "40902 用户名称已存在或40907 至少保留一个启用的超管", body = ApiResponse<NoData>,
+            example = json!(ApiError::from(users::UserError::LastSuperAdmin).body())),
         (status = 401, description = "请登录或重新登录", body = ApiResponse<NoData>),
         (status = 403, description = "无权编辑该用户或分配该角色", body = ApiResponse<NoData>),
         (status = 404, description = "用户不存在", body = ApiResponse<NoData>)
@@ -148,7 +152,9 @@ pub async fn update(
     request_body = SetStatusParams,
     responses(
         (status = 200, description = "设置成功", body = ApiResponse<UserResponse>),
-        (status = 400, description = "参数无效或会禁用最后一个启用的超管", body = ApiResponse<NoData>),
+        (status = 400, description = "参数无效", body = ApiResponse<NoData>),
+        (status = 409, description = "40907 至少保留一个启用的超管", body = ApiResponse<NoData>,
+            example = json!(ApiError::from(users::UserError::LastSuperAdmin).body())),
         (status = 401, description = "请登录或重新登录", body = ApiResponse<NoData>),
         (status = 403, description = "无权设置该用户的状态", body = ApiResponse<NoData>),
         (status = 404, description = "用户不存在", body = ApiResponse<NoData>)
@@ -173,7 +179,9 @@ pub async fn set_status(
     params(("id" = String, Path, format = "uuid", description = "用户 ID")),
     responses(
         (status = 200, description = "删除成功", body = ApiResponse<NoData>),
-        (status = 400, description = "参数无效或会删除最后一个启用的超管", body = ApiResponse<NoData>),
+        (status = 400, description = "参数无效", body = ApiResponse<NoData>),
+        (status = 409, description = "40907 至少保留一个启用的超管", body = ApiResponse<NoData>,
+            example = json!(ApiError::from(users::UserError::LastSuperAdmin).body())),
         (status = 401, description = "请登录或重新登录", body = ApiResponse<NoData>),
         (status = 403, description = "无权删除该用户", body = ApiResponse<NoData>),
         (status = 404, description = "用户不存在或已经删除", body = ApiResponse<NoData>)

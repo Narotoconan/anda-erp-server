@@ -12,7 +12,7 @@
 | GET /api/skus | 跨档案分页，额外展示 goods.name 和 available_for_new_reference。支持 goods_id、keyword、status 和可选性筛选 |
 | GET /api/skus/{id} | 详情增加创建和更新时间。编辑只提交 name、model 的改动，不能更换所属档案 |
 
-手动新建或复制时提交 goods_id、expected_brand_id、expected_goods_category_id、name 和可选的 model。复制不带原编号和 ID。重名 40921 时定位名称，40923 时提示档案已停用，40924 时重新核对原归属。
+手动新建或复制时提交 goods_id、expected_brand_id、expected_goods_category_id、name 和可选的 model。复制不带原编号和 ID。重名 40902 时定位名称，40905 时提示档案已停用，40924 时重新核对原归属。
 
 ## 档案内新增与复制
 

@@ -87,7 +87,7 @@ pub async fn list_options(
         (status = 400, description = "客户 ID 无效", body = ApiResponse<NoData>),
         (status = 401, description = "请登录或重新登录", body = ApiResponse<NoData>),
         (status = 404, description = "客户不存在或已删除", body = ApiResponse<NoData>,
-            example = json!(ApiError::CustomerNotFound.body()))
+            example = json!(ApiError::from(customers::CustomerError::NotFound).body()))
     )
 )]
 #[debug_handler]
@@ -113,7 +113,7 @@ pub async fn show(
         (status = 401, description = "请登录或重新登录", body = ApiResponse<NoData>),
         (status = 403, description = "无权新增客户", body = ApiResponse<NoData>),
         (status = 409, description = "单位客户名称已存在", body = ApiResponse<NoData>,
-            example = json!(ApiError::DuplicateCustomerName.body()))
+            example = json!(ApiError::from(customers::CustomerError::DuplicateName).body()))
     )
 )]
 #[debug_handler]
@@ -148,9 +148,9 @@ pub async fn create(
         (status = 401, description = "请登录或重新登录", body = ApiResponse<NoData>),
         (status = 403, description = "无权编辑客户", body = ApiResponse<NoData>),
         (status = 404, description = "客户不存在或已删除", body = ApiResponse<NoData>,
-            example = json!(ApiError::CustomerNotFound.body())),
+            example = json!(ApiError::from(customers::CustomerError::NotFound).body())),
         (status = 409, description = "单位客户名称已存在", body = ApiResponse<NoData>,
-            example = json!(ApiError::DuplicateCustomerName.body()))
+            example = json!(ApiError::from(customers::CustomerError::DuplicateName).body()))
     )
 )]
 #[debug_handler]
@@ -178,7 +178,7 @@ pub async fn update(
         (status = 401, description = "请登录或重新登录", body = ApiResponse<NoData>),
         (status = 403, description = "无权设置客户状态", body = ApiResponse<NoData>),
         (status = 404, description = "客户不存在或已删除", body = ApiResponse<NoData>,
-            example = json!(ApiError::CustomerNotFound.body()))
+            example = json!(ApiError::from(customers::CustomerError::NotFound).body()))
     )
 )]
 #[debug_handler]
@@ -205,9 +205,9 @@ pub async fn set_status(
         (status = 401, description = "请登录或重新登录", body = ApiResponse<NoData>),
         (status = 403, description = "无权删除客户", body = ApiResponse<NoData>),
         (status = 404, description = "客户不存在或已删除", body = ApiResponse<NoData>,
-            example = json!(ApiError::CustomerNotFound.body())),
+            example = json!(ApiError::from(customers::CustomerError::NotFound).body())),
         (status = 409, description = "请先停用客户", body = ApiResponse<NoData>,
-            example = json!(ApiError::DeleteEnabledCustomer.body()))
+            example = json!(ApiError::from(customers::CustomerError::DeleteEnabled).body()))
     )
 )]
 #[debug_handler]

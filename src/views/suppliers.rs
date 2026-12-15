@@ -172,12 +172,12 @@ impl From<SupplierError> for ApiError {
             SupplierError::Session(error) => Self::from_archive_session(error),
             SupplierError::Database(error) => Self::internal(error),
             SupplierError::Forbidden => Self::Forbidden,
-            SupplierError::Disabled => Self::SupplierDisabled,
-            SupplierError::SkuMissing => Self::SkuNotFound,
-            SupplierError::SkuDisabled => Self::SkuUnavailable,
-            SupplierError::NotFound => Self::SupplierNotFound,
-            SupplierError::DuplicateName => Self::DuplicateSupplierName,
-            SupplierError::DeleteEnabled => Self::DeleteEnabledSupplier,
+            SupplierError::Disabled => Self::ReferenceDisabled("供应商已失效，请重新选择"),
+            SupplierError::SkuMissing => Self::NotFound("规格型号不存在"),
+            SupplierError::SkuDisabled => Self::ReferenceUnavailable("规格型号不可选"),
+            SupplierError::NotFound => Self::NotFound("供应商不存在"),
+            SupplierError::DuplicateName => Self::DuplicateName("供应商名称已存在"),
+            SupplierError::DeleteEnabled => Self::DisableBeforeDelete("请先停用供应商"),
         }
     }
 }

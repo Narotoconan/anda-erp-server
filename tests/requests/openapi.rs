@@ -294,7 +294,7 @@ async fn documents_customer_routes_filters_and_option_contract() {
         assert_eq!(
             paths["/api/customers"]["post"]["responses"]["409"]["content"]["application/json"]
                 ["example"]["code"],
-            40912
+            40902
         );
     })
     .await;
@@ -373,8 +373,8 @@ async fn documents_all_goods_category_routes_and_tree_schemas() {
         let create = &paths["/api/goods-categories"]["post"]["responses"];
         assert!(create["201"]["headers"]["Location"].is_object());
         let conflicts = &create["409"]["content"]["application/json"]["examples"];
-        assert_eq!(conflicts["duplicate_name"]["value"]["code"], 40906);
-        assert_eq!(conflicts["depth_limit"]["value"]["code"], 40909);
+        assert_eq!(conflicts["duplicate_name"]["value"]["code"], 40902);
+        assert_eq!(conflicts["depth_limit"]["value"]["code"], 40907);
     })
     .await;
 }
@@ -418,9 +418,9 @@ async fn documents_supplier_filters_contact_limits_and_conflicts() {
                 .any(|parameter| parameter["name"] == field));
         }
         for (path, method, code) in [
-            ("/api/suppliers", "post", 40904),
-            ("/api/suppliers/{id}", "patch", 40904),
-            ("/api/suppliers/{id}", "delete", 40905),
+            ("/api/suppliers", "post", 40902),
+            ("/api/suppliers/{id}", "patch", 40902),
+            ("/api/suppliers/{id}", "delete", 40903),
         ] {
             let operation = &paths[path][method];
             assert_eq!(operation["security"], json!([{ "bearer_auth": [] }]));
@@ -466,7 +466,7 @@ async fn documents_brand_routes_and_business_conflicts() {
             let conflict = &paths[path][method]["responses"]["409"];
             let examples = &conflict["content"]["application/json"]["examples"];
             assert_eq!(examples["duplicate_name"]["value"]["code"], 40902);
-            assert_eq!(examples["duplicate_company_name"]["value"]["code"], 40920);
+            assert_eq!(examples["duplicate_company_name"]["value"]["code"], 40902);
         }
         let deletion = &paths["/api/brands/{id}"]["delete"]["responses"]["409"];
         assert_eq!(
@@ -652,7 +652,7 @@ async fn serves_swagger_ui_and_the_auth_contract() {
         let create = &paths["/api/users"]["post"]["responses"];
         assert!(create["201"]["headers"]["Location"].is_object());
         assert_eq!(create["400"]["content"]["application/json"]["example"]["code"], 40002);
-        assert!(create.get("409").is_none());
+        assert_eq!(create["409"]["content"]["application/json"]["example"]["code"], 40902);
     })
     .await;
 }

@@ -160,9 +160,9 @@ impl From<UserError> for ApiError {
             // 会话错误沿用鉴权适配层的同一套 HTTP 映射。
             UserError::Session(error) => error.into(),
             UserError::Forbidden => Self::Forbidden,
-            UserError::NotFound => Self::UserNotFound,
-            UserError::DuplicateUsername => Self::DuplicateUsername,
-            UserError::LastSuperAdmin => Self::LastSuperAdmin,
+            UserError::NotFound => Self::NotFound("用户不存在"),
+            UserError::DuplicateUsername => Self::DuplicateName("用户名称已存在"),
+            UserError::LastSuperAdmin => Self::StateConflict("至少保留一个启用的超管"),
             UserError::Database(error) => Self::internal(error),
             UserError::PasswordComputation => Self::internal(error),
         }

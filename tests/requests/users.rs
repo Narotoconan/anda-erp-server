@@ -143,11 +143,11 @@ async fn manages_users_and_reuses_only_deleted_usernames() {
         let duplicate = server.post("/api/users").authorization_bearer(&token)
             .json(&json!({"username": "a_LICE", "nickname": "Duplicate", "role": "user", "password": PASSWORD}))
             .await;
-        assert_api_error!(duplicate, 400, 40002);
+        assert_api_error!(duplicate, 409, 40902);
         assert_eq!(duplicate.json::<Value>()["message"], "用户名称已存在");
         let rename_root = server.patch(&format!("/api/users/{}", root.id)).authorization_bearer(&token)
             .json(&json!({"username": "A_LICE", "nickname": "Should roll back"})).await;
-        assert_api_error!(rename_root, 400, 40002);
+        assert_api_error!(rename_root, 409, 40902);
         let unchanged_root = AccountRow::by_id(&ctx.db, root.id).await;
         assert_eq!(unchanged_root.username, root.username);
         assert_eq!(unchanged_root.nickname, root.nickname);
@@ -176,7 +176,7 @@ async fn manages_users_and_reuses_only_deleted_usernames() {
         create_account(&ctx, "  a_LICE  ", "Replacement", PASSWORD, "user").await.unwrap();
         assert_ne!(AccountRow::by_username(&ctx.db, "a_LICE").await.id, id);
         let duplicate = server.post("/api/users").authorization_bearer(&token).json(&input).await;
-        assert_api_error!(duplicate, 400, 40002);
+        assert_api_error!(duplicate, 409, 40902);
         let accounts = server.get("/api/users?username=a%5Flice").authorization_bearer(&token).await;
         accounts.assert_status_ok();
         assert_eq!(accounts.json::<Value>()["data"]["total"], 1);
@@ -261,7 +261,7 @@ async fn concurrent_creation_across_http_and_cli_leaves_one_account() {
             assert_eq!(error.to_string(), "Username already exists");
             assert_eq!(http.status_code(), 201);
         } else {
-            assert_api_error!(http, 400, 40002);
+            assert_api_error!(http, 409, 40902);
             assert_eq!(http.json::<Value>()["message"], "用户名称已存在");
         }
         let list = server
@@ -528,16 +528,16 @@ async fn preserves_one_enabled_super_admin_even_during_concurrent_changes() {
                 .authorization_bearer(&root_token)
                 .json(&json!({"role": "admin"}))
                 .await,
-            400,
-            40002
+            409,
+            40907
         );
         assert_api_error!(
             server
                 .delete(&root_path)
                 .authorization_bearer(&root_token)
                 .await,
-            400,
-            40002
+            409,
+            40907
         );
 
         let other_root = insert_user(&ctx, "other_root", "super_admin").await;
@@ -561,7 +561,7 @@ async fn preserves_one_enabled_super_admin_even_during_concurrent_changes() {
             (second, first)
         };
         applied.assert_status_ok();
-        assert_api_error!(rejected, 400, 40002);
+        assert_api_error!(rejected, 409, 40907);
         assert_eq!(
             rejected.json::<Value>()["message"],
             "至少保留一个启用的超管"

@@ -82,7 +82,7 @@ pub async fn list_options(
         (status = 400, description = "类目 ID 无效", body = ApiResponse<NoData>),
         (status = 401, description = "请登录或重新登录", body = ApiResponse<NoData>),
         (status = 404, description = "类目不存在或已删除", body = ApiResponse<NoData>,
-            example = json!(ApiError::GoodsCategoryNotFound.body()))
+            example = json!(ApiError::from(goods_categories::GoodsCategoryError::NotFound).body()))
     )
 )]
 #[debug_handler]
@@ -107,12 +107,12 @@ pub async fn show(
         (status = 401, description = "请登录或重新登录", body = ApiResponse<NoData>),
         (status = 403, description = "无权新增类目", body = ApiResponse<NoData>),
         (status = 404, description = "上级类目不存在或已删除", body = ApiResponse<NoData>,
-            example = json!(ApiError::GoodsCategoryParentNotFound.body())),
+            example = json!(ApiError::from(goods_categories::GoodsCategoryError::ParentNotFound).body())),
         (status = 409, description = "名称或上级类目与当前数据冲突", body = ApiResponse<NoData>, examples(
-            ("duplicate_name" = (summary = "类目名称已存在", value = json!(ApiError::DuplicateGoodsCategoryName.body()))),
-            ("parent_type" = (summary = "上级类型不符", value = json!(ApiError::GoodsCategoryParentType.body()))),
-            ("parent_disabled" = (summary = "上级已停用", value = json!(ApiError::GoodsCategoryParentDisabled.body()))),
-            ("depth_limit" = (summary = "超出层级限制", value = json!(ApiError::GoodsCategoryDepthLimit.body())))
+            ("duplicate_name" = (summary = "类目名称已存在", value = json!(ApiError::from(goods_categories::GoodsCategoryError::DuplicateName).body()))),
+            ("parent_type" = (summary = "上级类型不符", value = json!(ApiError::from(goods_categories::GoodsCategoryError::UnexpectedNodeType).body()))),
+            ("parent_disabled" = (summary = "上级已停用", value = json!(ApiError::from(goods_categories::GoodsCategoryError::DisabledNode).body()))),
+            ("depth_limit" = (summary = "超出层级限制", value = json!(ApiError::from(goods_categories::GoodsCategoryError::DepthLimit).body())))
         ))
     )
 )]
@@ -148,9 +148,9 @@ pub async fn create(
         (status = 401, description = "请登录或重新登录", body = ApiResponse<NoData>),
         (status = 403, description = "无权编辑类目", body = ApiResponse<NoData>),
         (status = 404, description = "类目不存在或已删除", body = ApiResponse<NoData>,
-            example = json!(ApiError::GoodsCategoryNotFound.body())),
+            example = json!(ApiError::from(goods_categories::GoodsCategoryError::NotFound).body())),
         (status = 409, description = "类目名称已存在", body = ApiResponse<NoData>,
-            example = json!(ApiError::DuplicateGoodsCategoryName.body()))
+            example = json!(ApiError::from(goods_categories::GoodsCategoryError::DuplicateName).body()))
     )
 )]
 #[debug_handler]
@@ -179,9 +179,9 @@ pub async fn update(
         (status = 401, description = "请登录或重新登录", body = ApiResponse<NoData>),
         (status = 403, description = "无权设置类目状态", body = ApiResponse<NoData>),
         (status = 404, description = "类目不存在或已删除", body = ApiResponse<NoData>,
-            example = json!(ApiError::GoodsCategoryNotFound.body())),
+            example = json!(ApiError::from(goods_categories::GoodsCategoryError::NotFound).body())),
         (status = 409, description = "上级类目仍停用", body = ApiResponse<NoData>,
-            example = json!(ApiError::GoodsCategoryParentDisabled.body()))
+            example = json!(ApiError::from(goods_categories::GoodsCategoryError::DisabledNode).body()))
     )
 )]
 #[debug_handler]
@@ -209,10 +209,10 @@ pub async fn set_status(
         (status = 401, description = "请登录或重新登录", body = ApiResponse<NoData>),
         (status = 403, description = "无权删除类目", body = ApiResponse<NoData>),
         (status = 404, description = "类目不存在或已删除", body = ApiResponse<NoData>,
-            example = json!(ApiError::GoodsCategoryNotFound.body())),
+            example = json!(ApiError::from(goods_categories::GoodsCategoryError::NotFound).body())),
         (status = 409, description = "类目当前不可删除", body = ApiResponse<NoData>, examples(
-            ("enabled" = (summary = "类目仍启用", value = json!(ApiError::DeleteEnabledGoodsCategory.body()))),
-            ("has_children" = (summary = "仍有未删除子节点", value = json!(ApiError::GoodsCategoryHasChildren.body())))
+            ("enabled" = (summary = "类目仍启用", value = json!(ApiError::from(goods_categories::GoodsCategoryError::DeleteEnabled).body()))),
+            ("has_children" = (summary = "仍有未删除子节点", value = json!(ApiError::from(goods_categories::GoodsCategoryError::HasChildren).body())))
         ))
     )
 )]

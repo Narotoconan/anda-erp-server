@@ -65,7 +65,7 @@ pub async fn login(
     responses(
         (status = 200, description = "查询成功，返回当前登录用户的资料", body = ApiResponse<UserResponse>),
         (status = 401, description = "访问令牌不可用或账号已禁用", body = ApiResponse<NoData>, example = json!(ApiError::Unauthorized.body())),
-        (status = 404, description = "当前用户不存在", body = ApiResponse<NoData>, example = json!(ApiError::UserNotFound.body())),
+        (status = 404, description = "当前用户不存在", body = ApiResponse<NoData>, example = json!(ApiError::from(users::UserError::NotFound).body())),
         (status = 500, description = "服务端内部异常", body = ApiResponse<NoData>, example = json!(ApiError::Internal.body()))
     )
 )]

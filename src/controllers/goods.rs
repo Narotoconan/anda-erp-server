@@ -134,7 +134,7 @@ pub async fn list_skus(
         (status = 403, description = "无权新增货物", body = ApiResponse<NoData>),
         (status = 404, description = "品牌或货物类目不存在或已删除", body = ApiResponse<NoData>),
         (status = 409, description = "组合已存在、关联已停用或节点类型不符",
-            body = ApiResponse<NoData>, example = json!(ApiError::DuplicateGoodsCombination.body()))
+            body = ApiResponse<NoData>, example = json!(ApiError::from(goods::GoodsError::DuplicateCombination).body()))
     )
 )]
 #[debug_handler]
@@ -167,7 +167,7 @@ pub async fn create(
         (status = 403, description = "无权编辑货物", body = ApiResponse<NoData>),
         (status = 404, description = "货物或新选关联不存在或已删除", body = ApiResponse<NoData>),
         (status = 409, description = "货物已固定品牌和节点、组合已存在、关联已停用或节点类型不符",
-            body = ApiResponse<NoData>, example = json!(ApiError::GoodsHasSkuHistory.body()))
+            body = ApiResponse<NoData>, example = json!(ApiError::from(goods::GoodsError::HasSkuHistory).body()))
     )
 )]
 #[debug_handler]
@@ -222,8 +222,8 @@ pub async fn set_status(
         (status = 403, description = "无权删除货物", body = ApiResponse<NoData>),
         (status = 404, description = "货物不存在或已删除", body = ApiResponse<NoData>),
         (status = 409, description = "货物仍在启用或仍有规格型号", body = ApiResponse<NoData>, examples(
-            ("goods_enabled" = (summary = "货物仍在启用", value = json!(ApiError::DeleteEnabledGoods.body()))),
-            ("goods_has_live_skus" = (summary = "货物仍有未删除的规格型号", value = json!(ApiError::GoodsHasLiveSkus.body())))
+            ("goods_enabled" = (summary = "货物仍在启用", value = json!(ApiError::from(goods::GoodsError::DeleteEnabled).body()))),
+            ("goods_has_live_skus" = (summary = "货物仍有未删除的规格型号", value = json!(ApiError::from(goods::GoodsError::HasLiveSkus).body())))
         ))
     )
 )]

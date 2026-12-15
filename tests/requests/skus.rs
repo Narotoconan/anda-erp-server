@@ -120,7 +120,7 @@ async fn lists_all_undeleted_skus_on_one_goods_archive() {
                 .authorization_bearer(&reader)
                 .await,
             404,
-            40408
+            40402
         );
         assert_api_error!(
             server
@@ -188,7 +188,7 @@ async fn validates_names_and_models_and_enforces_archive_local_uniqueness() {
             .authorization_bearer(&admin)
             .json(&sku_input(&goods, "dn65", None))
             .await;
-        assert_api_error!(duplicate, 409, 40921);
+        assert_api_error!(duplicate, 409, 40902);
         let second = create(
             &server,
             &admin,
@@ -216,7 +216,7 @@ async fn validates_names_and_models_and_enforces_archive_local_uniqueness() {
             .authorization_bearer(&admin)
             .json(&json!({"name":"dn65", "model":"应回滚"}))
             .await;
-        assert_api_error!(duplicate, 409, 40921);
+        assert_api_error!(duplicate, 409, 40902);
         assert_eq!(get(&server, &admin, &path).await, second);
         for (payload, field) in [
             (json!({}), "请求体"),
@@ -278,7 +278,7 @@ async fn validates_names_and_models_and_enforces_archive_local_uniqueness() {
             (two, one)
         };
         assert_eq!(created.status_code(), 201, "{}", created.text());
-        assert_api_error!(duplicate, 409, 40921);
+        assert_api_error!(duplicate, 409, 40902);
     })
     .await;
 }
@@ -456,13 +456,13 @@ async fn preserves_identity_and_protects_the_archive_through_soft_deletion() {
                 .json(&reassign)
                 .await,
             409,
-            40919
+            40907
         );
         assert!(get(&server, &admin, &goods_path).await["remark"].is_null());
         assert_api_error!(
             server.delete(&path).authorization_bearer(&admin).await,
             409,
-            40922
+            40903
         );
 
         set_status(&server, &admin, GOODS, &goods, "disabled").await;
@@ -473,7 +473,7 @@ async fn preserves_identity_and_protects_the_archive_through_soft_deletion() {
                 .json(&sku_input(&goods, "DN50", None))
                 .await,
             409,
-            40923
+            40905
         );
         assert_api_error!(
             server
@@ -481,7 +481,7 @@ async fn preserves_identity_and_protects_the_archive_through_soft_deletion() {
                 .authorization_bearer(&admin)
                 .await,
             409,
-            40926
+            40904
         );
         let response = server
             .put(&status_path)
@@ -499,7 +499,7 @@ async fn preserves_identity_and_protects_the_archive_through_soft_deletion() {
                 .authorization_bearer(&admin)
                 .await,
             409,
-            40926
+            40904
         );
 
         let deleted = server.delete(&path).authorization_bearer(&admin).await;
@@ -519,7 +519,7 @@ async fn preserves_identity_and_protects_the_archive_through_soft_deletion() {
                 .json(&json!({"status":"enabled"}))
                 .await,
         ] {
-            assert_api_error!(response, 404, 40409);
+            assert_api_error!(response, 404, 40402);
         }
         assert_eq!(get(&server, &admin, SKUS).await["total"], 0);
         assert_api_error!(
@@ -529,7 +529,7 @@ async fn preserves_identity_and_protects_the_archive_through_soft_deletion() {
                 .json(&reassign)
                 .await,
             409,
-            40919
+            40907
         );
         let remark = server
             .patch(&goods_path)
@@ -565,7 +565,7 @@ async fn preserves_identity_and_protects_the_archive_through_soft_deletion() {
                 .json(&old_input)
                 .await,
             404,
-            40408
+            40402
         );
         let rebuilt = create(
             &server,
@@ -686,7 +686,7 @@ async fn first_sku_and_archive_reassignment_follow_the_goods_row_lock() {
             let updated = get(&server, &admin, &path).await;
             if create_first {
                 assert_eq!(first.status_code(), 201, "{}", first.text());
-                assert_api_error!(second, 409, 40919);
+                assert_api_error!(second, 409, 40907);
                 assert_eq!(page["total"], 1);
                 assert_eq!(updated["goods_category"]["id"], id(&old_node));
             } else {

@@ -116,7 +116,7 @@ async fn controls_access_and_filters_live_customers_and_options() {
                 .authorization_bearer(&admin)
                 .await,
             409,
-            40913
+            40903
         );
         let detail = server.get(&person_path).authorization_bearer(&reader).await;
         detail.assert_status_ok();
@@ -216,7 +216,7 @@ async fn controls_access_and_filters_live_customers_and_options() {
         assert_api_error!(
             server.get(&person_path).authorization_bearer(&reader).await,
             404,
-            40407
+            40402
         );
         assert_api_error!(
             server
@@ -225,7 +225,7 @@ async fn controls_access_and_filters_live_customers_and_options() {
                 .json(&json!({"name":"已删除"}))
                 .await,
             404,
-            40407
+            40402
         );
         assert_api_error!(
             server
@@ -234,7 +234,7 @@ async fn controls_access_and_filters_live_customers_and_options() {
                 .json(&json!({"status":"enabled"}))
                 .await,
             404,
-            40407
+            40402
         );
         assert_api_error!(
             server
@@ -242,7 +242,7 @@ async fn controls_access_and_filters_live_customers_and_options() {
                 .authorization_bearer(&admin)
                 .await,
             404,
-            40407
+            40402
         );
 
         for invalid in [
@@ -376,7 +376,7 @@ async fn checks_unit_name_uniqueness_on_create_rename_and_type_change() {
                 .json(&json!({"name": "acme 档案"}))
                 .await,
             409,
-            40912
+            40902
         );
 
         set_status(&server, &token, &unit, "disabled").await;
@@ -387,7 +387,7 @@ async fn checks_unit_name_uniqueness_on_create_rename_and_type_change() {
                 .json(&unit_input)
                 .await,
             409,
-            40912
+            40902
         );
         let as_unit = json!({
             "customer_type": "organization",
@@ -400,7 +400,7 @@ async fn checks_unit_name_uniqueness_on_create_rename_and_type_change() {
                 .json(&as_unit)
                 .await,
             409,
-            40912
+            40902
         );
         assert_eq!(support::get(&server, &token, &second_path).await, renamed);
         let released = server
@@ -457,7 +457,7 @@ async fn keeps_customer_writes_consistent_under_concurrency() {
             (second, first)
         };
         assert_eq!(created.status_code(), 201, "{}", created.text());
-        assert_api_error!(rejected, 409, 40912);
+        assert_api_error!(rejected, 409, 40902);
         let customer = created.json::<Value>()["data"].take();
         set_status(&server, &token, &customer, "disabled").await;
         let customer_path = path(&customer);
@@ -474,13 +474,13 @@ async fn keeps_customer_writes_consistent_under_concurrency() {
             .authorization_bearer(&token)
             .await;
         if enabled.status_code() == 200 {
-            assert_api_error!(deleted, 409, 40913);
+            assert_api_error!(deleted, 409, 40903);
             detail.assert_status_ok();
             assert_eq!(detail.json::<Value>()["data"]["status"], "enabled");
         } else {
-            assert_api_error!(enabled, 404, 40407);
+            assert_api_error!(enabled, 404, 40402);
             deleted.assert_status_ok();
-            assert_api_error!(detail, 404, 40407);
+            assert_api_error!(detail, 404, 40402);
         }
     })
     .await;

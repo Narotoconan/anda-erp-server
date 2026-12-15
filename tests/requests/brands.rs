@@ -220,12 +220,12 @@ async fn manages_brands_and_reuses_only_deleted_names() {
         assert_api_error!(
             server.get(&path).authorization_bearer(&reader).await,
             404,
-            40403
+            40402
         );
         assert_api_error!(
             server.delete(&path).authorization_bearer(&admin).await,
             404,
-            40403
+            40402
         );
         assert_api_error!(
             server
@@ -234,7 +234,7 @@ async fn manages_brands_and_reuses_only_deleted_names() {
                 .json(&json!({"name": "改名"}))
                 .await,
             404,
-            40403
+            40402
         );
         assert_api_error!(
             server
@@ -243,7 +243,7 @@ async fn manages_brands_and_reuses_only_deleted_names() {
                 .json(&json!({"status": "enabled"}))
                 .await,
             404,
-            40403
+            40402
         );
         let list = server
             .get("/api/brands?keyword=b00001&status=disabled")
@@ -394,7 +394,7 @@ async fn keeps_company_names_unique_among_undeleted_brands() {
             (b, a)
         };
         assert_eq!(created.status_code(), 201, "{}", created.text());
-        assert_api_error!(duplicate, 409, 40920);
+        assert_api_error!(duplicate, 409, 40902);
         assert_eq!(duplicate.json::<Value>()["message"], "品牌企业名称已存在");
         let created = created.json::<Value>();
         let owner_path = format!("/api/brands/{}", created["data"]["id"].as_str().unwrap());
@@ -420,7 +420,7 @@ async fn keeps_company_names_unique_among_undeleted_brands() {
             .authorization_bearer(&token)
             .json(&company_name)
             .await;
-        assert_api_error!(duplicate, 409, 40920);
+        assert_api_error!(duplicate, 409, 40902);
 
         server
             .delete(&owner_path)
@@ -497,7 +497,7 @@ async fn enforces_brand_invariants_during_concurrent_requests() {
             assert_eq!(stored.status, "enabled");
             assert!(stored.deleted_at.is_none());
         } else {
-            assert_api_error!(enable, 404, 40403);
+            assert_api_error!(enable, 404, 40402);
             delete.assert_status_ok();
             assert_eq!(stored.status, "disabled");
             assert!(stored.deleted_at.is_some());

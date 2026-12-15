@@ -37,7 +37,7 @@ impl FromRequestParts<AppContext> for VerifiedSession {
 impl From<SessionError> for ApiError {
     fn from(error: SessionError) -> Self {
         match error {
-            SessionError::NotFound => Self::UserNotFound,
+            SessionError::NotFound => Self::NotFound("用户不存在"),
             SessionError::Invalid => Self::Unauthorized,
             SessionError::Database(error) => Self::internal(error),
         }

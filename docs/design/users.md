@@ -20,6 +20,6 @@ HTTP 和 CLI 建号的 `password`、本人改密和超管重置的 `new_password
 
 写用例（`src/modules/users/service.rs`）在事务内取得账号表写锁（`src/modules/users/repository.rs`），再读取当前操作者和目标，复核角色、目标状态及最后一名启用超管限制。并发禁用、降级、删除不能同时移除最后的启用超管。旧账号软删除后释放用户名，按原 ID 校验的会话不会转移。
 
-用户名重复和最后一名启用超管保护按[已有错误契约](../api-response.md#业务冲突)返回 `400/40002`。已删除操作者的有效期内令牌访问用户列表或建号接口，账号校验返回 `404/40402`。有效会话无权限返回 `403/40301`。其他模块在自己的写事务内复核账号，详见[跨模块授权](../prd/module-relations.md#412-写入与撤权顺序)。
+按[业务冲突约定](../api-response.md#业务冲突)，创建或编辑时用户名重复返回 `409/40902`，最后一个启用超管保护返回 `409/40907`。已删除操作者的有效期内令牌访问用户列表或建号接口，账号校验返回 `404/40402`。有效会话无权限返回 `403/40301`。其他模块在自己的写事务内复核账号，详见[跨模块授权](../prd/module-relations.md#412-写入与撤权顺序)。
 
 对应 [3.2.9](../prd/users.md#329-验收场景)。验证HTTP 权限与并发（`tests/requests/users.rs`）、CLI 建号（`tests/tasks/user_create.rs`）、字段边界（`tests/requests/validation.rs`）和接口错误声明（`tests/requests/openapi.rs`）。

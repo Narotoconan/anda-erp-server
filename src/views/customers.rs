@@ -177,9 +177,9 @@ impl From<CustomerError> for ApiError {
             CustomerError::Session(error) => Self::from_archive_session(error),
             CustomerError::Database(error) => Self::internal(error),
             CustomerError::Forbidden => Self::Forbidden,
-            CustomerError::NotFound => Self::CustomerNotFound,
-            CustomerError::DuplicateName => Self::DuplicateCustomerName,
-            CustomerError::DeleteEnabled => Self::DeleteEnabledCustomer,
+            CustomerError::NotFound => Self::NotFound("客户不存在"),
+            CustomerError::DuplicateName => Self::DuplicateName("单位客户名称已存在"),
+            CustomerError::DeleteEnabled => Self::DisableBeforeDelete("请先停用客户"),
         }
     }
 }

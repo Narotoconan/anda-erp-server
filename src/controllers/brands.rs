@@ -86,7 +86,7 @@ pub async fn list_options(
         (status = 400, description = "品牌 ID 无效", body = ApiResponse<NoData>),
         (status = 401, description = "请登录或重新登录", body = ApiResponse<NoData>),
         (status = 404, description = "品牌不存在或已删除", body = ApiResponse<NoData>,
-            example = json!(ApiError::BrandNotFound.body()))
+            example = json!(ApiError::from(brands::BrandError::NotFound).body()))
     )
 )]
 #[debug_handler]
@@ -112,8 +112,8 @@ pub async fn show(
         (status = 401, description = "请登录或重新登录", body = ApiResponse<NoData>),
         (status = 403, description = "无权新增品牌", body = ApiResponse<NoData>),
         (status = 409, description = "品牌名称或品牌企业名称已存在", body = ApiResponse<NoData>, examples(
-            ("duplicate_name" = (summary = "品牌名称已存在", value = json!(ApiError::DuplicateBrandName.body()))),
-            ("duplicate_company_name" = (summary = "品牌企业名称已存在", value = json!(ApiError::DuplicateBrandCompanyName.body())))
+            ("duplicate_name" = (summary = "品牌名称已存在", value = json!(ApiError::from(brands::BrandError::DuplicateName).body()))),
+            ("duplicate_company_name" = (summary = "品牌企业名称已存在", value = json!(ApiError::from(brands::BrandError::DuplicateCompanyName).body())))
         ))
     )
 )]
@@ -148,8 +148,8 @@ pub async fn create(
         (status = 403, description = "无权编辑品牌", body = ApiResponse<NoData>),
         (status = 404, description = "品牌不存在或已删除", body = ApiResponse<NoData>),
         (status = 409, description = "品牌名称或品牌企业名称已存在", body = ApiResponse<NoData>, examples(
-            ("duplicate_name" = (summary = "品牌名称已存在", value = json!(ApiError::DuplicateBrandName.body()))),
-            ("duplicate_company_name" = (summary = "品牌企业名称已存在", value = json!(ApiError::DuplicateBrandCompanyName.body())))
+            ("duplicate_name" = (summary = "品牌名称已存在", value = json!(ApiError::from(brands::BrandError::DuplicateName).body()))),
+            ("duplicate_company_name" = (summary = "品牌企业名称已存在", value = json!(ApiError::from(brands::BrandError::DuplicateCompanyName).body())))
         ))
     )
 )]
@@ -206,7 +206,7 @@ pub async fn set_status(
         (status = 403, description = "无权删除品牌", body = ApiResponse<NoData>),
         (status = 404, description = "品牌不存在或已删除", body = ApiResponse<NoData>),
         (status = 409, description = "请先停用品牌", body = ApiResponse<NoData>,
-            example = json!(ApiError::DeleteEnabledBrand.body()))
+            example = json!(ApiError::from(brands::BrandError::DeleteEnabled).body()))
     )
 )]
 #[debug_handler]

@@ -208,16 +208,26 @@ impl From<GoodsError> for ApiError {
             GoodsError::InvalidParameters(issues) => Self::InvalidFields(issues),
             GoodsError::Session(error) => Self::from_archive_session(error),
             GoodsError::Forbidden => Self::Forbidden,
-            GoodsError::NotFound => Self::GoodsNotFound,
-            GoodsError::DuplicateCombination => Self::DuplicateGoodsCombination,
-            GoodsError::DeleteEnabled => Self::DeleteEnabledGoods,
-            GoodsError::HasSkuHistory => Self::GoodsHasSkuHistory,
-            GoodsError::HasLiveSkus => Self::GoodsHasLiveSkus,
-            GoodsError::Brand(BrandReferenceError::NotFound) => Self::BrandNotFound,
-            GoodsError::Brand(BrandReferenceError::Disabled) => Self::GoodsBrandDisabled,
-            GoodsError::Category(GoodsCategoryError::NotFound) => Self::GoodsCategoryNotFound,
-            GoodsError::Category(GoodsCategoryError::DisabledNode) => Self::GoodsNodeDisabled,
-            GoodsError::Category(GoodsCategoryError::UnexpectedNodeType) => Self::GoodsNodeRequired,
+            GoodsError::NotFound => Self::NotFound("货物不存在"),
+            GoodsError::DuplicateCombination => Self::DuplicateCombination("货物组合已存在"),
+            GoodsError::DeleteEnabled => Self::DisableBeforeDelete("请先停用货物"),
+            GoodsError::HasSkuHistory => {
+                Self::StateConflict("货物已有规格型号记录，品牌和货物节点不可更换")
+            }
+            GoodsError::HasLiveSkus => {
+                Self::DeleteBlockedByReferences("请先删除货物档案下的全部规格型号")
+            }
+            GoodsError::Brand(BrandReferenceError::NotFound) => Self::NotFound("品牌不存在"),
+            GoodsError::Brand(BrandReferenceError::Disabled) => {
+                Self::ReferenceDisabled("品牌已停用")
+            }
+            GoodsError::Category(GoodsCategoryError::NotFound) => Self::NotFound("货物类目不存在"),
+            GoodsError::Category(GoodsCategoryError::DisabledNode) => {
+                Self::ReferenceDisabled("货物节点已停用")
+            }
+            GoodsError::Category(GoodsCategoryError::UnexpectedNodeType) => {
+                Self::InvalidReferenceType("请选择货物节点")
+            }
             error @ GoodsError::DefaultSku(_) => Self::internal(error),
             GoodsError::Database(error) => Self::internal(error),
             GoodsError::Brand(error) => Self::internal(error),

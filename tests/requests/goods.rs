@@ -300,7 +300,7 @@ async fn preserves_original_associations_and_rolls_back_conflicting_edits() {
         let before = stored(&ctx.db, &goods).await;
         assert_api_error!(
             server.patch(&path).authorization_bearer(&admin)
-                .json(&json!({"goods_category_id":id(&other),"remark":"随冲突回滚"})).await, 409, 40914
+                .json(&json!({"goods_category_id":id(&other),"remark":"随冲突回滚"})).await, 409, 40901
         );
         assert_eq!(stored(&ctx.db, &goods).await, before);
         server.patch(&uri(BRANDS, &original)).authorization_bearer(&admin)
@@ -310,9 +310,9 @@ async fn preserves_original_associations_and_rolls_back_conflicting_edits() {
         assert_eq!(renamed["brand"]["id"], id(&original));
         assert_eq!(stored(&ctx.db, &goods).await, before);
         for (payload, status, code) in [
-            (combination(&original, &branch), 409, 40918),
-            (json!({"brand_id": Uuid::now_v7(), "goods_category_id": id(&node)}), 404, 40403),
-            (json!({"brand_id": id(&original), "goods_category_id": Uuid::now_v7()}), 404, 40405),
+            (combination(&original, &branch), 409, 40908),
+            (json!({"brand_id": Uuid::now_v7(), "goods_category_id": id(&node)}), 404, 40402),
+            (json!({"brand_id": id(&original), "goods_category_id": Uuid::now_v7()}), 404, 40402),
         ] {
             let response = server.post(GOODS).authorization_bearer(&admin).json(&payload).await;
             assert_eq!(response.status_code(), status);
@@ -321,10 +321,10 @@ async fn preserves_original_associations_and_rolls_back_conflicting_edits() {
         server.patch(&uri(CATEGORIES, &node)).authorization_bearer(&admin)
             .json(&json!({"name":"改名后的灭火器","stat_unit":"箱"})).await.assert_status_ok();
         set_status(&server, &admin, CATEGORIES, &node, "disabled").await;
-        assert_api_error!(server.post(GOODS).authorization_bearer(&admin).json(&combination(&original, &node)).await, 409, 40917);
+        assert_api_error!(server.post(GOODS).authorization_bearer(&admin).json(&combination(&original, &node)).await, 409, 40905);
         server.delete(&uri(CATEGORIES, &node)).authorization_bearer(&admin).await.assert_status_ok();
         set_status(&server, &admin, BRANDS, &original, "disabled").await;
-        assert_api_error!(server.post(GOODS).authorization_bearer(&admin).json(&combination(&original, &other)).await, 409, 40916);
+        assert_api_error!(server.post(GOODS).authorization_bearer(&admin).json(&combination(&original, &other)).await, 409, 40905);
         server.delete(&uri(BRANDS, &original)).authorization_bearer(&admin).await.assert_status_ok();
         let new_node = leaf(&server, &admin, &branch, "改名后的灭火器").await;
         let new_brand = brand(&server, &admin, "淮海").await;
@@ -373,7 +373,7 @@ async fn preserves_stable_identity_across_state_changes_and_recreation() {
         assert_api_error!(
             server.delete(&path).authorization_bearer(&admin).await,
             409,
-            40915
+            40903
         );
         set_status(&server, &admin, GOODS, &goods, "disabled").await;
         let disabled = stored(&ctx.db, &goods).await;
@@ -386,7 +386,7 @@ async fn preserves_stable_identity_across_state_changes_and_recreation() {
                 .json(&input)
                 .await,
             409,
-            40914
+            40901
         );
         let deleted = server.delete(&path).authorization_bearer(&admin).await;
         deleted.assert_status_ok();
@@ -398,12 +398,12 @@ async fn preserves_stable_identity_across_state_changes_and_recreation() {
         assert_api_error!(
             server.get(&path).authorization_bearer(&admin).await,
             404,
-            40408
+            40402
         );
         assert_api_error!(
             server.delete(&path).authorization_bearer(&admin).await,
             404,
-            40408
+            40402
         );
         assert_api_error!(
             server
@@ -412,7 +412,7 @@ async fn preserves_stable_identity_across_state_changes_and_recreation() {
                 .json(&json!({"remark":"旧货物"}))
                 .await,
             404,
-            40408
+            40402
         );
         assert_api_error!(
             server
@@ -421,7 +421,7 @@ async fn preserves_stable_identity_across_state_changes_and_recreation() {
                 .json(&json!({"status":"enabled"}))
                 .await,
             404,
-            40408
+            40402
         );
         let page = search(&server, &admin, SEARCH, &json!({})).await;
         assert_eq!(ids(&page["items"]), [id(&rebuilt)]);
@@ -450,7 +450,7 @@ async fn serializes_creation_edits_and_state_changes() {
             (two, one)
         };
         assert_eq!(created.status_code(), 201, "{}", created.text());
-        assert_api_error!(duplicate, 409, 40914);
+        assert_api_error!(duplicate, 409, 40901);
         let goods = created.json::<Value>()["data"].clone();
         let path = uri(GOODS, &goods);
         let (one, two) = tokio::join!(
@@ -516,10 +516,10 @@ async fn reenable_and_delete_follow_the_goods_row_lock_in_both_orders() {
             );
             first.assert_status_ok();
             if enable_first {
-                assert_api_error!(second, 409, 40915);
+                assert_api_error!(second, 409, 40903);
                 assert_eq!(detail(&server, &admin, &goods).await["status"], "enabled");
             } else {
-                assert_api_error!(second, 404, 40408);
+                assert_api_error!(second, 404, 40402);
                 assert!(!stored(&ctx.db, &goods).await["deleted_at"].is_null());
             }
         }
@@ -534,8 +534,8 @@ async fn upstream_state_changes_and_creation_follow_the_reference_locks() {
         let admin = token(&server, &ctx, "goods-admin", "admin").await;
         let branch = root(&server, &admin, "消防物资").await;
         for (table, upstream_path, conflict) in [
-            ("brands", BRANDS, 40916),
-            ("goods_categories", CATEGORIES, 40917),
+            ("brands", BRANDS, 40905),
+            ("goods_categories", CATEGORIES, 40905),
         ] {
             let brand = brand(&server, &admin, &format!("品牌-{table}")).await;
             let node = leaf(&server, &admin, &branch, &format!("节点-{table}")).await;

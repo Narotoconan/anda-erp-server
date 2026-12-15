@@ -97,7 +97,7 @@ async fn manages_suppliers_and_searches_live_rows_and_contact_values() {
         assert_api_error!(
             server.delete(&path).authorization_bearer(&admin).await,
             409,
-            40905
+            40903
         );
 
         let disabled = server
@@ -160,7 +160,7 @@ async fn manages_suppliers_and_searches_live_rows_and_contact_values() {
                 .json(&same_name)
                 .await,
             409,
-            40904
+            40902
         );
         assert_api_error!(
             server
@@ -169,7 +169,7 @@ async fn manages_suppliers_and_searches_live_rows_and_contact_values() {
                 .json(&json!({"name": "acme 直供"}))
                 .await,
             409,
-            40904
+            40902
         );
         server
             .delete(&path)
@@ -191,12 +191,12 @@ async fn manages_suppliers_and_searches_live_rows_and_contact_values() {
         assert_api_error!(
             server.get(&path).authorization_bearer(&reader).await,
             404,
-            40404
+            40402
         );
         assert_api_error!(
             server.delete(&path).authorization_bearer(&admin).await,
             404,
-            40404
+            40402
         );
         assert_api_error!(
             server
@@ -205,7 +205,7 @@ async fn manages_suppliers_and_searches_live_rows_and_contact_values() {
                 .json(&json!({"name": "更名"}))
                 .await,
             404,
-            40404
+            40402
         );
         assert_api_error!(
             server
@@ -214,7 +214,7 @@ async fn manages_suppliers_and_searches_live_rows_and_contact_values() {
                 .json(&json!({"status": "enabled"}))
                 .await,
             404,
-            40404
+            40402
         );
         let filtered = server
             .get(&format!("{SUPPLIERS}?keyword=s00001"))
@@ -401,7 +401,7 @@ async fn checks_supplier_name_and_delete_rules_under_concurrent_writes() {
             (second, first)
         };
         assert_eq!(created.status_code(), 201, "{}", created.text());
-        assert_api_error!(rejected, 409, 40904);
+        assert_api_error!(rejected, 409, 40902);
         let path = format!(
             "{SUPPLIERS}/{}",
             created.json::<Value>()["data"]["id"].as_str().unwrap()
@@ -423,13 +423,13 @@ async fn checks_supplier_name_and_delete_rules_under_concurrent_writes() {
         );
         let detail = server.get(&path).authorization_bearer(&admin).await;
         if enabled.status_code() == 200 {
-            assert_api_error!(deleted, 409, 40905);
+            assert_api_error!(deleted, 409, 40903);
             detail.assert_status_ok();
             assert_eq!(detail.json::<Value>()["data"]["status"], "enabled");
         } else {
-            assert_api_error!(enabled, 404, 40404);
+            assert_api_error!(enabled, 404, 40402);
             deleted.assert_status_ok();
-            assert_api_error!(detail, 404, 40404);
+            assert_api_error!(detail, 404, 40402);
         }
     })
     .await;

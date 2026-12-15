@@ -88,7 +88,7 @@ async fn copies_defaults_only_on_creation_and_keeps_each_archives_skus_independe
                 .json(&brand_change)
                 .await,
             409,
-            40919
+            40907
         );
 
         server

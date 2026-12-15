@@ -72,8 +72,8 @@ pub async fn list(
         (status = 201, description = "创建成功", body = ApiResponse<PurchaseDetail>),
         (status = 400, description = "40001 请求格式错误或 40002 参数无效", body = ApiResponse<NoData>),
         (status = 401, description = "40102 请登录或重新登录", body = ApiResponse<NoData>),
-        (status = 404, description = "40404 供应商、40407 客户或 40409 规格不存在", body = ApiResponse<NoData>),
-        (status = 409, description = "40925 规格不可选、40927 供应商停用或 40928 客户停用", body = ApiResponse<NoData>)
+        (status = 404, description = "40402 供应商、客户或规格不存在", body = ApiResponse<NoData>),
+        (status = 409, description = "40925 规格不可选、40905 供应商或客户停用", body = ApiResponse<NoData>)
     )
 )]
 pub async fn create(
@@ -100,7 +100,7 @@ pub async fn create(
         (status = 200, description = "查询成功", body = ApiResponse<PurchaseDetail>),
         (status = 400, description = "40001 请求格式错误或 40002 参数无效", body = ApiResponse<NoData>),
         (status = 401, description = "40102 请登录或重新登录", body = ApiResponse<NoData>),
-        (status = 404, description = "40410 采购不存在", body = ApiResponse<NoData>)
+        (status = 404, description = "40402 采购不存在", body = ApiResponse<NoData>)
     )
 )]
 pub async fn show(
@@ -123,8 +123,8 @@ pub async fn show(
         (status = 200, description = "保存成功", body = ApiResponse<PurchaseDetail>),
         (status = 400, description = "40001 请求格式错误或 40002 参数无效", body = ApiResponse<NoData>),
         (status = 401, description = "40102 请登录或重新登录", body = ApiResponse<NoData>),
-        (status = 404, description = "40410 采购、40404 供应商、40407 客户或 40409 规格不存在", body = ApiResponse<NoData>),
-        (status = 409, description = "40925 规格不可选、40927 供应商停用、40928 客户停用、40929 版本过期或 40930 已确认", body = ApiResponse<NoData>)
+        (status = 404, description = "40402 采购、供应商、客户或规格不存在", body = ApiResponse<NoData>),
+        (status = 409, description = "40925 规格不可选、40905 供应商或客户停用、40906 版本过期或 40907 已确认", body = ApiResponse<NoData>)
     )
 )]
 pub async fn update(
@@ -147,8 +147,8 @@ pub async fn update(
         (status = 200, description = "查询成功", body = ApiResponse<Preview>),
         (status = 400, description = "40001 请求格式错误或 40002 参数无效", body = ApiResponse<NoData>),
         (status = 401, description = "40102 请登录或重新登录", body = ApiResponse<NoData>),
-        (status = 404, description = "40410 采购不存在", body = ApiResponse<NoData>),
-        (status = 409, description = "40929 版本过期、40930 已确认或 40932 明细不完整", body = ApiResponse<NoData>)
+        (status = 404, description = "40402 采购不存在", body = ApiResponse<NoData>),
+        (status = 409, description = "40906 版本过期、40907 已确认或 40932 明细不完整", body = ApiResponse<NoData>)
     )
 )]
 pub async fn preview(
@@ -175,8 +175,8 @@ pub async fn preview(
         (status = 200, description = "确认成功", body = ApiResponse<PurchaseDetail>),
         (status = 400, description = "40001 请求格式错误或 40002 参数无效", body = ApiResponse<NoData>),
         (status = 401, description = "40102 请登录或重新登录", body = ApiResponse<NoData>),
-        (status = 404, description = "40410 采购不存在", body = ApiResponse<NoData>),
-        (status = 409, description = "40929 版本过期、40930 已确认或 40932 明细不完整", body = ApiResponse<NoData>)
+        (status = 404, description = "40402 采购不存在", body = ApiResponse<NoData>),
+        (status = 409, description = "40906 版本过期、40907 已确认或 40932 明细不完整", body = ApiResponse<NoData>)
     )
 )]
 pub async fn confirm(
@@ -225,7 +225,7 @@ pub async fn orders(
         (status = 200, description = "查询成功", body = ApiResponse<OrderDetail>),
         (status = 400, description = "40001 请求格式错误或 40002 参数无效", body = ApiResponse<NoData>),
         (status = 401, description = "40102 请登录或重新登录", body = ApiResponse<NoData>),
-        (status = 404, description = "40411 采购单不存在", body = ApiResponse<NoData>)
+        (status = 404, description = "40402 采购单不存在", body = ApiResponse<NoData>)
     )
 )]
 pub async fn order(
@@ -250,7 +250,7 @@ pub async fn order(
         (status = 400, description = "40001 请求格式错误或 40002 参数无效", body = ApiResponse<NoData>),
         (status = 401, description = "40102 请登录或重新登录", body = ApiResponse<NoData>),
         (status = 403, description = "40301 无权操作", body = ApiResponse<NoData>),
-        (status = 404, description = "40411 采购单不存在", body = ApiResponse<NoData>)
+        (status = 404, description = "40402 采购单不存在", body = ApiResponse<NoData>)
     )
 )]
 pub async fn review(
@@ -282,8 +282,8 @@ pub async fn review(
         (status = 200, description = "查询成功", body = ApiResponse<Matches>),
         (status = 400, description = "40001 请求格式错误或 40002 参数无效", body = ApiResponse<NoData>),
         (status = 401, description = "40102 请登录或重新登录", body = ApiResponse<NoData>),
-        (status = 404, description = "40404 指定供应商不存在", body = ApiResponse<NoData>),
-        (status = 409, description = "40927 指定供应商停用", body = ApiResponse<NoData>)
+        (status = 404, description = "40402 指定供应商不存在", body = ApiResponse<NoData>),
+        (status = 409, description = "40905 指定供应商停用", body = ApiResponse<NoData>)
     )
 )]
 pub async fn matches(
@@ -371,7 +371,7 @@ pub async fn history(
         (status = 200, description = "查询成功", body = ApiResponse<Page<SuppliedSku>>),
         (status = 400, description = "40001 请求格式错误或 40002 参数无效", body = ApiResponse<NoData>),
         (status = 401, description = "40102 请登录或重新登录", body = ApiResponse<NoData>),
-        (status = 404, description = "40404 供应商不存在", body = ApiResponse<NoData>)
+        (status = 404, description = "40402 供应商不存在", body = ApiResponse<NoData>)
     )
 )]
 pub async fn supplied(
@@ -397,8 +397,8 @@ pub async fn supplied(
         (status = 400, description = "40001 请求格式错误或 40002 参数无效", body = ApiResponse<NoData>),
         (status = 401, description = "40102 请登录或重新登录", body = ApiResponse<NoData>),
         (status = 403, description = "40301 无权操作", body = ApiResponse<NoData>),
-        (status = 404, description = "40404 供应商或 40409 规格不存在", body = ApiResponse<NoData>),
-        (status = 409, description = "40925 规格不可选或 40927 供应商停用", body = ApiResponse<NoData>)
+        (status = 404, description = "40402 供应商或规格不存在", body = ApiResponse<NoData>),
+        (status = 409, description = "40925 规格不可选或 40905 供应商停用", body = ApiResponse<NoData>)
     )
 )]
 pub async fn bind(
@@ -422,7 +422,7 @@ pub async fn bind(
         (status = 200, description = "查询成功", body = ApiResponse<SupplierRating>),
         (status = 400, description = "40002 供应商 ID 无效", body = ApiResponse<NoData>),
         (status = 401, description = "40102 请登录或重新登录", body = ApiResponse<NoData>),
-        (status = 404, description = "40404 供应商不存在", body = ApiResponse<NoData>)
+        (status = 404, description = "40402 供应商不存在", body = ApiResponse<NoData>)
     )
 )]
 pub async fn rating(
@@ -443,7 +443,7 @@ pub async fn rating(
         (status = 200, description = "查询成功", body = ApiResponse<Page<SupplierReview>>),
         (status = 400, description = "40002 参数无效", body = ApiResponse<NoData>),
         (status = 401, description = "40102 请登录或重新登录", body = ApiResponse<NoData>),
-        (status = 404, description = "40404 供应商不存在", body = ApiResponse<NoData>)
+        (status = 404, description = "40402 供应商不存在", body = ApiResponse<NoData>)
     )
 )]
 pub async fn reviews(

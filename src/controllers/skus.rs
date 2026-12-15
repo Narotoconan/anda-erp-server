@@ -89,9 +89,9 @@ pub async fn show(
         (status = 403, description = "无权新增规格型号", body = ApiResponse<NoData>),
         (status = 404, description = "货物档案不存在或已删除", body = ApiResponse<NoData>),
         (status = 409, description = "名称已存在、货物档案已停用或归属已变化", body = ApiResponse<NoData>, examples(
-            ("duplicate_name" = (summary = "名称已存在", value = json!(ApiError::DuplicateSkuName.body()))),
-            ("goods_disabled" = (summary = "货物档案已停用", value = json!(ApiError::SkuGoodsDisabled.body()))),
-            ("goods_assignment_changed" = (summary = "货物档案归属已变化", value = json!(ApiError::SkuGoodsAssignmentChanged.body())))
+            ("duplicate_name" = (summary = "名称已存在", value = json!(ApiError::from(skus::SkuError::DuplicateName).body()))),
+            ("goods_disabled" = (summary = "货物档案已停用", value = json!(ApiError::from(skus::SkuError::GoodsDisabled).body()))),
+            ("goods_assignment_changed" = (summary = "货物档案归属已变化", value = json!(ApiError::from(skus::SkuError::GoodsAssignmentChanged).body())))
         ))
     )
 )]
@@ -125,7 +125,7 @@ pub async fn create(
         (status = 403, description = "无权编辑规格型号", body = ApiResponse<NoData>),
         (status = 404, description = "规格型号不存在或已删除", body = ApiResponse<NoData>),
         (status = 409, description = "同一档案下名称已存在", body = ApiResponse<NoData>,
-            example = json!(ApiError::DuplicateSkuName.body()))
+            example = json!(ApiError::from(skus::SkuError::DuplicateName).body()))
     )
 )]
 #[debug_handler]
@@ -180,7 +180,7 @@ pub async fn set_status(
         (status = 403, description = "无权删除规格型号", body = ApiResponse<NoData>),
         (status = 404, description = "规格型号不存在或已删除", body = ApiResponse<NoData>),
         (status = 409, description = "请先停用规格型号", body = ApiResponse<NoData>,
-            example = json!(ApiError::DeleteEnabledSku.body()))
+            example = json!(ApiError::from(skus::SkuError::DeleteEnabled).body()))
     )
 )]
 #[debug_handler]

@@ -208,12 +208,14 @@ impl From<SkuError> for ApiError {
             SkuError::InvalidParameters(issues) => Self::InvalidFields(issues),
             SkuError::Session(error) => Self::from_archive_session(error),
             SkuError::Forbidden => Self::Forbidden,
-            SkuError::NotFound => Self::SkuNotFound,
-            SkuError::GoodsNotFound => Self::GoodsNotFound,
-            SkuError::DuplicateName => Self::DuplicateSkuName,
-            SkuError::DeleteEnabled => Self::DeleteEnabledSku,
-            SkuError::GoodsDisabled => Self::SkuGoodsDisabled,
-            SkuError::GoodsAssignmentChanged => Self::SkuGoodsAssignmentChanged,
+            SkuError::NotFound => Self::NotFound("规格型号不存在"),
+            SkuError::GoodsNotFound => Self::NotFound("货物不存在"),
+            SkuError::DuplicateName => Self::DuplicateName("该货物档案下的规格型号名称已存在"),
+            SkuError::DeleteEnabled => Self::DisableBeforeDelete("请先停用规格型号"),
+            SkuError::GoodsDisabled => Self::ReferenceDisabled("请先启用所属货物档案"),
+            SkuError::GoodsAssignmentChanged => {
+                Self::ReferenceChanged("品牌或货物节点已变更，请重新选择货物档案")
+            }
             SkuError::Database(error) => Self::internal(error),
         }
     }

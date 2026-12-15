@@ -219,12 +219,12 @@ async fn validates_fields_and_enforces_the_six_level_tree() {
         assert_api_error!(
             server.post(CATEGORIES).authorization_bearer(&admin).json(&json!({
                 "name": "父级不存在", "node_type": "category", "parent_id": Uuid::nil()
-            })).await, 404, 40406
+            })).await, 404, 40402
         );
         assert_api_error!(
             server.post(CATEGORIES).authorization_bearer(&admin).json(&json!({
                 "name": "货物下级", "node_type": "category", "parent_id": id(&item)
-            })).await, 409, 40907
+            })).await, 409, 40908
         );
 
         let mut parent = base;
@@ -238,7 +238,7 @@ async fn validates_fields_and_enforces_the_six_level_tree() {
         assert_api_error!(
             server.post(CATEGORIES).authorization_bearer(&admin).json(&json!({
                 "name": "第七级分类", "node_type": "category", "parent_id": id(&parent)
-            })).await, 409, 40909
+            })).await, 409, 40907
         );
     }).await;
 }
@@ -260,17 +260,17 @@ async fn enforces_global_names_across_types_and_branches_until_soft_delete() {
         );
         let (created, duplicate) = if first.status_code() == 201 { (first, second) } else { (second, first) };
         assert_eq!(created.status_code(), 201, "{}", created.text());
-        assert_api_error!(duplicate, 409, 40906);
+        assert_api_error!(duplicate, 409, 40902);
         let original = created.json::<Value>()["data"].clone();
         assert_api_error!(
             server.patch(&detail(&right)).authorization_bearer(&admin)
-                .json(&json!({"name": "ACME配件"})).await, 409, 40906
+                .json(&json!({"name": "ACME配件"})).await, 409, 40902
         );
         set_status(&server, &admin, &original, "disabled").await;
         assert_api_error!(
             server.post(CATEGORIES).authorization_bearer(&admin).json(&json!({
                 "name": "ACME配件", "node_type": "category", "parent_id": null,
-            })).await, 409, 40906
+            })).await, 409, 40902
         );
         let removed = server.delete(&detail(&original)).authorization_bearer(&admin).await;
         removed.assert_status_ok();
@@ -467,7 +467,7 @@ async fn cascades_status_and_requires_bottom_up_deletion_even_for_empty_categori
                 .authorization_bearer(&admin)
                 .await,
             409,
-            40910
+            40903
         );
         set_status(&server, &admin, &manual, "disabled").await;
         assert_eq!(set_status(&server, &admin, &base, "enabled").await, base);
@@ -501,7 +501,7 @@ async fn cascades_status_and_requires_bottom_up_deletion_even_for_empty_categori
                 .json(&json!({"status": "enabled"}))
                 .await,
             409,
-            40908
+            40905
         );
         assert_api_error!(
             server
@@ -512,7 +512,7 @@ async fn cascades_status_and_requires_bottom_up_deletion_even_for_empty_categori
                 }))
                 .await,
             409,
-            40908
+            40905
         );
 
         set_status(&server, &admin, &base, "enabled").await;
@@ -538,7 +538,7 @@ async fn cascades_status_and_requires_bottom_up_deletion_even_for_empty_categori
                 .authorization_bearer(&admin)
                 .await,
         ] {
-            assert_api_error!(response, 404, 40405);
+            assert_api_error!(response, 404, 40402);
         }
 
         set_status(&server, &admin, &base, "disabled").await;
@@ -548,7 +548,7 @@ async fn cascades_status_and_requires_bottom_up_deletion_even_for_empty_categori
                 .authorization_bearer(&admin)
                 .await,
             409,
-            40911
+            40904
         );
         for node in [&manual, &branch] {
             server
@@ -563,7 +563,7 @@ async fn cascades_status_and_requires_bottom_up_deletion_even_for_empty_categori
                 .authorization_bearer(&admin)
                 .await,
             409,
-            40911
+            40904
         );
         server
             .delete(&detail(&empty))
@@ -579,7 +579,7 @@ async fn cascades_status_and_requires_bottom_up_deletion_even_for_empty_categori
                 }))
                 .await,
             404,
-            40406
+            40402
         );
         server
             .delete(&detail(&base))
@@ -675,7 +675,7 @@ async fn serializes_child_creation_and_parent_disable_in_both_orders() {
                 assert_eq!(response.json::<Value>()["data"]["status"], "disabled");
             } else {
                 first.assert_status_ok();
-                assert_api_error!(second, 409, 40908);
+                assert_api_error!(second, 409, 40905);
                 let tree = server
                     .get(CATEGORIES)
                     .authorization_bearer(&admin)

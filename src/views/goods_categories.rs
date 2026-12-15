@@ -227,14 +227,16 @@ impl From<GoodsCategoryError> for ApiError {
             GoodsCategoryError::Session(error) => Self::from_archive_session(error),
             GoodsCategoryError::Database(error) => Self::internal(error),
             GoodsCategoryError::Forbidden => Self::Forbidden,
-            GoodsCategoryError::NotFound => Self::GoodsCategoryNotFound,
-            GoodsCategoryError::ParentNotFound => Self::GoodsCategoryParentNotFound,
-            GoodsCategoryError::DuplicateName => Self::DuplicateGoodsCategoryName,
-            GoodsCategoryError::UnexpectedNodeType => Self::GoodsCategoryParentType,
-            GoodsCategoryError::DisabledNode => Self::GoodsCategoryParentDisabled,
-            GoodsCategoryError::DepthLimit => Self::GoodsCategoryDepthLimit,
-            GoodsCategoryError::DeleteEnabled => Self::DeleteEnabledGoodsCategory,
-            GoodsCategoryError::HasChildren => Self::GoodsCategoryHasChildren,
+            GoodsCategoryError::NotFound => Self::NotFound("货物类目不存在"),
+            GoodsCategoryError::ParentNotFound => Self::NotFound("上级类目不存在"),
+            GoodsCategoryError::DuplicateName => Self::DuplicateName("类目名称已存在"),
+            GoodsCategoryError::UnexpectedNodeType => {
+                Self::InvalidReferenceType("上级类目须为分类节点")
+            }
+            GoodsCategoryError::DisabledNode => Self::ReferenceDisabled("请先启用上级类目"),
+            GoodsCategoryError::DepthLimit => Self::StateConflict("类目最多六层"),
+            GoodsCategoryError::DeleteEnabled => Self::DisableBeforeDelete("请先停用类目"),
+            GoodsCategoryError::HasChildren => Self::DeleteBlockedByReferences("请先删除下级类目"),
         }
     }
 }

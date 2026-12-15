@@ -134,10 +134,10 @@ impl From<BrandError> for ApiError {
             BrandError::Session(error) => Self::from_archive_session(error),
             BrandError::Database(error) => Self::internal(error),
             BrandError::Forbidden => Self::Forbidden,
-            BrandError::NotFound => Self::BrandNotFound,
-            BrandError::DuplicateName => Self::DuplicateBrandName,
-            BrandError::DuplicateCompanyName => Self::DuplicateBrandCompanyName,
-            BrandError::DeleteEnabled => Self::DeleteEnabledBrand,
+            BrandError::NotFound => Self::NotFound("品牌不存在"),
+            BrandError::DuplicateName => Self::DuplicateName("品牌名称已存在"),
+            BrandError::DuplicateCompanyName => Self::DuplicateName("品牌企业名称已存在"),
+            BrandError::DeleteEnabled => Self::DisableBeforeDelete("请先停用品牌"),
         }
     }
 }

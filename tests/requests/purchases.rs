@@ -277,7 +277,7 @@ async fn saved_rows_survive_archive_changes_but_new_references_do_not() {
                 .json(&input)
                 .await,
             409,
-            40927
+            40905
         );
         set_status(&s, &admin, SKUS, &a, "disabled").await;
         assert_api_error!(
@@ -306,7 +306,7 @@ async fn saved_rows_survive_archive_changes_but_new_references_do_not() {
                 .json(&change)
                 .await,
             404,
-            40404
+            40402
         );
         let r = s.put(&path).authorization_bearer(&admin).json(&input).await;
         assert_eq!(r.status_code(), 200, "{}", r.text());
@@ -317,14 +317,14 @@ async fn saved_rows_survive_archive_changes_but_new_references_do_not() {
         assert_api_error!(
             s.put(&path).authorization_bearer(&admin).json(&input).await,
             409,
-            40929
+            40906
         );
         assert_api_error!(
             s.get(&format!("{path}/preview?version=1"))
                 .authorization_bearer(&admin)
                 .await,
             409,
-            40929
+            40906
         );
         let done = confirm(&s, &admin, &edited).await;
         assert_eq!(done["total_amount"], "38.997");
@@ -365,7 +365,7 @@ async fn saved_rows_survive_archive_changes_but_new_references_do_not() {
         assert_api_error!(
             s.put(&path).authorization_bearer(&admin).json(&input).await,
             409,
-            40930
+            40907
         );
     })
     .await;
@@ -559,7 +559,7 @@ async fn new_supplier_reference_rechecks_after_concurrent_disable() {
                 gate.commit().await.unwrap();
             }
         );
-        assert_api_error!(response, 409, 40927);
+        assert_api_error!(response, 409, 40905);
         assert_eq!(get(&s, &admin, PURCHASES).await["total"], 1);
         let original = confirm(&s, &admin, &saved).await;
         assert_eq!(original["lines"][0]["supplier_status"], "disabled");
@@ -611,7 +611,7 @@ async fn manual_and_order_sources_merge_and_latest_price_follows_confirmation() 
                 .json(&request)
                 .await,
             409,
-            40927
+            40905
         );
         s.delete(&uri(SUPPLIERS, &x))
             .authorization_bearer(&admin)
@@ -623,7 +623,7 @@ async fn manual_and_order_sources_merge_and_latest_price_follows_confirmation() 
                 .json(&request)
                 .await,
             404,
-            40404
+            40402
         );
     })
     .await;
@@ -795,7 +795,7 @@ async fn supplier_rating_counts_each_reviewed_order_once_and_filters_only_detail
             assert_api_error!(
                 s.get(&missing).authorization_bearer(&owner).await,
                 404,
-                40404
+                40402
             );
         }
         let mut orders = vec![];
