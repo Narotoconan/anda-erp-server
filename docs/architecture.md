@@ -165,7 +165,7 @@ JWT 实现（`src/authentication/jwt.rs`） · HTTP 会话提取与错误映射�
 
 Service 开启、提交和回滚事务。Repository 使用传入的连接或事务。必须随用例一同提交的写入
 和加锁函数显式接受 `&DatabaseTransaction`。账号写入先取得 `SHARE ROW EXCLUSIVE` 表锁，
-再重新读取并校验授权，校验业务规则后写入。角色降级、禁用和删除共用最后一个启用超管的保护。
+再重新读取并校验授权，校验业务规则后写入。角色降级和停用共用最后一个启用超管的保护。删除时在同一写锁内检查目标已停用。
 持久化使用 `ActiveModel::insert` 和 `update`，由钩子补齐 UUIDv7 并推进微秒精度时间戳，
 使账号更新后的旧令牌失效。状态重复设置直接返回现状。
 用户状态变更（`src/modules/users/service.rs`） · 保存钩子（`src/models/users.rs`）

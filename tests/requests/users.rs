@@ -93,6 +93,14 @@ async fn manages_users_and_reuses_only_deleted_usernames() {
         assert_eq!(list["data"]["total"], 1);
         assert_eq!(list["data"]["items"], json!([changed]));
 
+        let before = AccountRow::by_id(&ctx.db, id).await;
+        let blocked = server.delete(&path).authorization_bearer(&token).await;
+        assert_api_error!(blocked, 409, 40903);
+        assert_eq!(blocked.json::<Value>()["message"], "请先停用用户");
+        let unchanged = AccountRow::by_id(&ctx.db, id).await;
+        assert!(unchanged.deleted_at.is_none());
+        assert_eq!(unchanged.updated_at, before.updated_at);
+
         let status_path = format!("{path}/status");
         let disabled = server.put(&status_path).authorization_bearer(&token)
             .json(&json!({"status": "disabled"})).await;
@@ -468,6 +476,8 @@ async fn enforces_role_boundaries_and_revokes_changed_or_disabled_credentials() 
             .await;
         assert_eq!(created.status_code(), 201);
         let location = format!("/api/users/{}", created.json::<Value>()["data"]["id"].as_str().unwrap());
+        server.put(&format!("{location}/status")).authorization_bearer(&admin_token)
+            .json(&json!({"status": "disabled"})).await.assert_status_ok();
         server.delete(&location).authorization_bearer(&admin_token).await.assert_status_ok();
 
         assert_api_error!(server.put(&password_path).authorization_bearer(&user_token)
@@ -537,7 +547,7 @@ async fn preserves_one_enabled_super_admin_even_during_concurrent_changes() {
                 .authorization_bearer(&root_token)
                 .await,
             409,
-            40907
+            40903
         );
 
         let other_root = insert_user(&ctx, "other_root", "super_admin").await;

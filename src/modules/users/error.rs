@@ -33,6 +33,8 @@ pub enum UserError {
     NotFound,
     #[error("username already exists")]
     DuplicateUsername,
+    #[error("disable the user before deletion")]
+    DeleteEnabled,
     #[error("at least one super admin must remain enabled")]
     LastSuperAdmin,
     #[error("user database operation failed")]

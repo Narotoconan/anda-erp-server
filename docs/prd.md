@@ -48,7 +48,7 @@
 | 章节 | 模块 | 状态 | 功能范围 |
 | --- | --- | --- | --- |
 | 3.1 | [用户认证](prd/authentication.md) · [交互](interaction/authentication.md) · [后端](design/authentication.md) | 已实现 | 登录、查询当前账号、会话校验 |
-| 3.2 | [用户管理](prd/users.md) · [交互](interaction/users.md) · [后端](design/users.md) | 已实现 | 账号创建与查询、资料与角色、启停、软删除、密码设置 |
+| 3.2 | [用户管理](prd/users.md) · [交互](interaction/users.md) · [后端](design/users.md) | 已实现 | 账号创建与查询、资料与角色、启停、停用后软删除、密码设置 |
 | 3.3 | [品牌管理](prd/brands.md) · [交互](interaction/brands.md) · [后端](design/brands.md) | 已实现 | 品牌档案、管理查询、关联选项 |
 | 3.4 | [供应商管理](prd/suppliers.md) · [交互](interaction/suppliers.md) · [后端](design/suppliers.md) | 已实现 | 供应商档案、来源和采购渠道、联系人、管理查询、关联选项、供应货物、总体评分与评价明细 |
 | 3.5 | [货物类目](prd/goods-categories.md) · [交互](interaction/goods-categories.md) · [后端](design/goods-categories.md) | 已实现 | 类目管理树、详情、选项树、默认规格、启停级联和软删除 |

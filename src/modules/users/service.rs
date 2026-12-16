@@ -257,7 +257,9 @@ pub async fn delete_user(
     write(db, move |txn| {
         Box::pin(async move {
             let (_, target) = managed_target(txn, session, id).await?;
-            require_another_super_admin(txn, &target).await?;
+            if target.status() != UserStatus::Disabled {
+                return Err(UserError::DeleteEnabled);
+            }
             repository::soft_delete(txn, target).await
         })
     })
@@ -318,7 +320,7 @@ async fn managed_target(
 }
 
 async fn require_another_super_admin(db: &DatabaseTransaction, target: &Account) -> UserResult<()> {
-    // 降级、禁用和删除启用超管时共用此检查，并由同一把写锁保护。
+    // 降级或停用启用超管时共用此检查，并由同一把写锁保护。
     if target.role() == UserRole::SuperAdmin
         && target.status() == UserStatus::Enabled
         && !repository::has_another_enabled_super_admin(db, target.id()).await?

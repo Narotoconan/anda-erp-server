@@ -653,6 +653,8 @@ async fn serves_swagger_ui_and_the_auth_contract() {
         assert!(create["201"]["headers"]["Location"].is_object());
         assert_eq!(create["400"]["content"]["application/json"]["example"]["code"], 40002);
         assert_eq!(create["409"]["content"]["application/json"]["example"]["code"], 40902);
+        let delete = &paths["/api/users/{id}"]["delete"]["responses"];
+        assert_eq!(delete["409"]["content"]["application/json"]["example"]["code"], 40903);
     })
     .await;
 }

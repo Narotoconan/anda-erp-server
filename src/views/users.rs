@@ -162,6 +162,7 @@ impl From<UserError> for ApiError {
             UserError::Forbidden => Self::Forbidden,
             UserError::NotFound => Self::NotFound("用户不存在"),
             UserError::DuplicateUsername => Self::DuplicateName("用户名称已存在"),
+            UserError::DeleteEnabled => Self::DisableBeforeDelete("请先停用用户"),
             UserError::LastSuperAdmin => Self::StateConflict("至少保留一个启用的超管"),
             UserError::Database(error) => Self::internal(error),
             UserError::PasswordComputation => Self::internal(error),

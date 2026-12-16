@@ -5604,6 +5604,7 @@
           "用户管理"
         ],
         "summary": "删除用户",
+        "description": "仅允许软删除已停用的用户。删除成功后释放用户名。",
         "operationId": "users_remove",
         "parameters": [
           {
@@ -5669,16 +5670,16 @@
             }
           },
           "409": {
-            "description": "40907 至少保留一个启用的超管",
+            "description": "40903 请先停用用户",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ApiResponse_NoData"
                 },
                 "example": {
-                  "code": 40907,
+                  "code": 40903,
                   "data": null,
-                  "message": "至少保留一个启用的超管"
+                  "message": "请先停用用户"
                 }
               }
             }

@@ -175,13 +175,14 @@ pub async fn set_status(
 #[utoipa::path(
     delete, path = "/api/users/{id}", tag = OPENAPI_TAG, summary = "删除用户",
     operation_id = "users_remove",
+    description = "仅允许软删除已停用的用户。删除成功后释放用户名。",
     security(("bearer_auth" = [])),
     params(("id" = String, Path, format = "uuid", description = "用户 ID")),
     responses(
         (status = 200, description = "删除成功", body = ApiResponse<NoData>),
         (status = 400, description = "参数无效", body = ApiResponse<NoData>),
-        (status = 409, description = "40907 至少保留一个启用的超管", body = ApiResponse<NoData>,
-            example = json!(ApiError::from(users::UserError::LastSuperAdmin).body())),
+        (status = 409, description = "40903 请先停用用户", body = ApiResponse<NoData>,
+            example = json!(ApiError::from(users::UserError::DeleteEnabled).body())),
         (status = 401, description = "请登录或重新登录", body = ApiResponse<NoData>),
         (status = 403, description = "无权删除该用户", body = ApiResponse<NoData>),
         (status = 404, description = "用户不存在或已经删除", body = ApiResponse<NoData>)
