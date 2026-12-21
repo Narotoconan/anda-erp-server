@@ -90,3 +90,9 @@ cargo test --all-features --all
 
 新增接口时，在处理函数上添加 `#[utoipa::path]`，用中文填写模块名称、接口标题和响应说明。
 为请求和响应类型派生 `ToSchema`，并将接口登记到 `ApiDoc`。 [OpenAPI 定义](src/http/openapi.rs)
+
+## 许可证
+
+本项目基于 [Apache License 2.0](LICENSE) 开源，版权及归属声明见 [NOTICE](NOTICE)。
+
+除非另有明确说明，向本项目提交的任何贡献均默认按 Apache-2.0 协议授权，不附加额外条款。

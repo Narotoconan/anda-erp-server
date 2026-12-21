@@ -1,9 +1,13 @@
 [workspace]
 
+[workspace.package]
+license = "Apache-2.0"
+
 [package]
 name = "anda-erp-api"
 version = "0.1.0"
 edition = "2021"
+license.workspace = true
 publish = false
 default-run = "anda_erp_api-cli"
 
