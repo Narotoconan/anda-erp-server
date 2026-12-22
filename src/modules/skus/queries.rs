@@ -15,13 +15,16 @@ use crate::{
         sea_orm_active_enums::{GoodsStatus as DbGoodsStatus, SkuStatus as DbStatus},
         skus::{Column, Entity},
     },
-    modules::goods::DISPLAY_NAME_SQL,
+    modules::{
+        goods::DISPLAY_NAME_SQL,
+        inventory::{self, StockStatus},
+    },
     shared::pagination::PageRequest,
 };
 
 use super::{
     error::{SkuError, SkuResult},
-    types::{SkuGoods, SkuProfile, SkuSearch},
+    types::{SkuGoods, SkuInventorySnapshot, SkuProfile, SkuSearch},
 };
 
 const AVAILABLE_SQL: &str = "(skus.deleted_at IS NULL AND skus.status = 'enabled'
@@ -34,6 +37,7 @@ struct SkuRow {
     name: String,
     model: Option<String>,
     status: DbStatus,
+    stock_baseline: i64,
     created_at: DateTimeWithTimeZone,
     updated_at: DateTimeWithTimeZone,
     goods_id: Uuid,
@@ -42,12 +46,14 @@ struct SkuRow {
     brand_id: Uuid,
     goods_category_id: Uuid,
     goods_status: DbGoodsStatus,
+    goods_track_production_month: bool,
     stat_unit: Option<String>,
     available_for_new_reference: bool,
 }
 
 impl From<SkuRow> for SkuProfile {
     fn from(row: SkuRow) -> Self {
+        let stock_status = StockStatus::evaluate(0, row.stock_baseline);
         Self {
             id: row.id,
             code: row.code,
@@ -60,9 +66,13 @@ impl From<SkuRow> for SkuProfile {
                 brand_id: row.brand_id,
                 goods_category_id: row.goods_category_id,
                 status: row.goods_status.into(),
+                track_production_month: row.goods_track_production_month,
             },
             status: row.status.into(),
             stat_unit: row.stat_unit,
+            stock_baseline: row.stock_baseline,
+            total_stock: 0,
+            stock_status,
             available_for_new_reference: row.available_for_new_reference,
             created_at: row.created_at,
             updated_at: row.updated_at,
@@ -79,12 +89,17 @@ fn profiles() -> Select<Entity> {
             Column::Name,
             Column::Model,
             Column::Status,
+            Column::StockBaseline,
             Column::CreatedAt,
             Column::UpdatedAt,
             Column::GoodsId,
         ])
         .column_as(GoodsColumn::Code, "goods_code")
         .column_as(GoodsColumn::Status, "goods_status")
+        .column_as(
+            GoodsColumn::TrackProductionMonth,
+            "goods_track_production_month",
+        )
         .column(GoodsColumn::BrandId)
         .column(GoodsColumn::GoodsCategoryId)
         .column(CategoryColumn::StatUnit)
@@ -142,7 +157,7 @@ pub(super) async fn list_for_goods(
     {
         return Err(SkuError::GoodsNotFound);
     }
-    Ok(rows.into_iter().map(SkuProfile::from).collect())
+    attach_stock(db, rows.into_iter().map(SkuProfile::from).collect()).await
 }
 
 pub(super) async fn list(
@@ -173,28 +188,90 @@ pub(super) async fn list(
     }
     let paginator = query.into_model::<SkuRow>().paginate(db, page.page_size());
     let (rows, total) = fetch_page(&paginator, page).await?;
-    Ok((rows.into_iter().map(SkuProfile::from).collect(), total))
+    let items = attach_stock(db, rows.into_iter().map(SkuProfile::from).collect()).await?;
+    Ok((items, total))
 }
 
 pub(super) async fn get(db: &impl ConnectionTrait, id: Uuid) -> SkuResult<SkuProfile> {
-    live_profiles()
+    let profile = live_profiles()
         .filter(Column::Id.eq(id))
         .into_model::<SkuRow>()
         .one(db)
         .await?
         .map(SkuProfile::from)
-        .ok_or(SkuError::NotFound)
+        .ok_or(SkuError::NotFound)?;
+    attach_single_stock(db, profile).await
 }
 
 /// 按原编号回读规格型号及其档案，包含已软删除的记录。
 pub async fn get_by_code(db: &impl ConnectionTrait, code: &str) -> SkuResult<SkuProfile> {
-    profiles()
+    let profile = profiles()
         .filter(Column::Code.eq(code))
         .into_model::<SkuRow>()
         .one(db)
         .await?
         .map(SkuProfile::from)
-        .ok_or(SkuError::NotFound)
+        .ok_or(SkuError::NotFound)?;
+    attach_single_stock(db, profile).await
+}
+
+async fn attach_single_stock(
+    db: &impl ConnectionTrait,
+    mut profile: SkuProfile,
+) -> SkuResult<SkuProfile> {
+    let stocks = inventory::summarize_skus(db, std::slice::from_ref(&profile.code)).await?;
+    let total_stock = stocks.get(&profile.code).copied().unwrap_or_default();
+    profile.total_stock = total_stock;
+    profile.stock_status = StockStatus::evaluate(total_stock, profile.stock_baseline);
+    Ok(profile)
+}
+
+async fn attach_stock(
+    db: &impl ConnectionTrait,
+    mut profiles: Vec<SkuProfile>,
+) -> SkuResult<Vec<SkuProfile>> {
+    if profiles.is_empty() {
+        return Ok(profiles);
+    }
+    let codes: Vec<String> = profiles.iter().map(|sku| sku.code.clone()).collect();
+    let stocks = inventory::summarize_skus(db, &codes).await?;
+    for profile in &mut profiles {
+        let total_stock = stocks.get(&profile.code).copied().unwrap_or_default();
+        profile.total_stock = total_stock;
+        profile.stock_status = StockStatus::evaluate(total_stock, profile.stock_baseline);
+    }
+    Ok(profiles)
+}
+
+pub(super) async fn inventory_snapshots(
+    tx: &sea_orm::DatabaseTransaction,
+    codes: Vec<String>,
+) -> Result<std::collections::HashMap<String, SkuInventorySnapshot>, DbErr> {
+    if codes.is_empty() {
+        return Ok(std::collections::HashMap::new());
+    }
+    let rows = profiles()
+        .filter(Column::Code.is_in(codes))
+        .filter(Column::DeletedAt.is_null())
+        .into_model::<SkuRow>()
+        .all(tx)
+        .await?;
+    Ok(rows
+        .into_iter()
+        .map(|row| {
+            (
+                row.code,
+                SkuInventorySnapshot {
+                    sku_name: row.name,
+                    model: row.model,
+                    goods_name: row.goods_name,
+                    goods_category_id: row.goods_category_id,
+                    stat_unit: row.stat_unit,
+                    track_production_month: row.goods_track_production_month,
+                },
+            )
+        })
+        .collect())
 }
 
 pub(super) async fn availability(

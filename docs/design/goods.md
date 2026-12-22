@@ -20,6 +20,7 @@
 | 货物节点 `goods_category_id` | UUID | 必填，逻辑外键，保存货物节点 ID |
 | 备注 `remark` | 字符串，可空 | 选填，去除首尾空白后最多 255 个字符 |
 | 货物状态 `status` | 枚举 | `enabled`、`disabled`，新增默认启用 |
+| 生产年月管理开关 `track_production_month` | 布尔 | 默认继承所属货物节点的 `default_track_production_month`，建档时可覆盖；名下全部规格型号库存为零时允许变更 |
 | 创建时间 `created_at` | 日期时间 | 系统记录 |
 | 更新时间 `updated_at` | 日期时间 | 货物档案实际变更时更新。上游改名、状态变化或统计单位变化直接反映在回显字段中 |
 | 删除时间 `deleted_at` | 日期时间，可空 | 空值表示未删除，软删除时写入。管理接口按此字段过滤 |
@@ -45,7 +46,7 @@
 
 ## 4. 查询与选项
 
-- **列表字段。** 每项返回 `id`、`code`、`name`、`brand`、`goods_category`、`stat_unit`、`status`。详情额外返回 `remark`、`created_at` 和 `updated_at`。新增和编辑成功后返回详情结构。
+- **列表字段。** 每项返回 `id`、`code`、`name`、`brand`、`goods_category`、`stat_unit`、`status`、`track_production_month`、`total_stock` 和 `skus`（每项含 `id`、`code`、`name`、`model`、`status`、`stock_baseline`、`total_stock`、`stock_status`）。详情返回 `id`、`code`、`name`、`brand`、`goods_category`、`stat_unit`、`status`、`track_production_month`、`remark`、`created_at` 和 `updated_at`。新增和编辑成功后返回详情结构。货物详情的库存按年分布与近三月/超一年统计由 `GET /api/goods/{id}/inventory` 提供。 [库存管理后端设计](inventory.md#5-接口契约)
 - **关联字段。** `brand`、`goods_category` 均包含 `id`、`code`、`name`、`status`。关联状态优先按软删除判断为 `deleted`，然后区分 `disabled`、`enabled`。详情用于回填原关联，新增及更换候选项复用品牌选项和类目选项树。
 - **分页。** 管理列表从 URL 读取 `page`、`page_size`。`page` 默认 1，`page_size` 默认 20、范围 1–100。按 `created_at DESC, id DESC`。结果含 `items`、`page`、`page_size`、`total`、`total_pages`、`has_next`、`has_prev`。无匹配或越界返回 `200` 和空 `items`，元数据沿用项目分页规则。
 - **选项。** `GET /api/goods/options` 一次返回全部启用且未删除的货物，每项为 `id`、`code`、`name`，按与列表相同的顺序排列。无结果返回 `[]`。下拉框可同时显示名称和编码。
@@ -62,6 +63,7 @@
 | `brand_ids` | 品牌，多选 | UUID 字符串数组。按货物档案保存的品牌 ID 精确匹配 |
 | `status` | 货物状态，单选 | 精确匹配货物自身的 `enabled` 或 `disabled` |
 | `keyword` | 关键词 | 去除首尾空白后，匹配当前品牌名称或当前货物类目名称，任一名称包含关键词即命中。忽略大小写，`%`、`_`、`!` 按普通字符处理。规格型号名称可在 `GET /api/skus` 中搜索 |
+| `stock_status` | 库存状态，单选 | 匹配名下至少存在一个处于目标库存状态（`sufficient`、`low`、`shortage`、`out_of_stock`）的未删除规格型号的货物 |
 
 品牌和货物类目是两个独立的多选字段。**同一字段内选中任意一个 ID 即匹配，不同字段之间同时满足。** 例如选「甲牌、乙牌」、类目选「手提式干粉灭火器、橡胶衬里消防水带」、状态选「停用」，就只返回这些品牌和类目组合中的停用货物。填写关键词后，再在上述结果里按两种名称匹配。
 
@@ -124,6 +126,7 @@
     },
     "stat_unit": "盘",
     "status": "enabled",
+    "track_production_month": false,
     "remark": null,
     "created_at": "2026-12-04 02:00:00",
     "updated_at": "2026-12-04 02:00:00"
@@ -139,6 +142,7 @@
 | --- | --- | --- |
 | `brand_id`、`goods_category_id` | 保留原关联 | 必须为 UUID。传回相同 ID 代表保留。显式传 `null` 或空串返回 `40002` |
 | `remark` | 保留原备注 | 按新增规则整理文本，传 `null`、空串或纯空白清空 |
+| `track_production_month` | 保留原开关 | 必须为布尔值，显式传 `null` 返回 `40002`；名下仍有正库存时变更返回 `40907` |
 
 至少提交一个可编辑字段。仅更新传入且实际发生变化的值，规范化后无变化时返回原详情及原更新时间。多人同时修改不同字段时保留两处修改。同一字段以最后成功提交的值为准。表单应只发送改动字段。
 
@@ -166,7 +170,7 @@
 | 409 | 40905 | 新选品牌已停用 |
 | 409 | 40905 | 新选货物节点已停用 |
 | 409 | 40908 | 选了分类节点，提示「请选择货物节点」 |
-| 409 | 40907 | 曾创建规格型号的货物尝试更换品牌或节点 |
+| 409 | 40907 | 曾创建规格型号的货物尝试更换品牌或节点；或货物仍有库存时尝试变更 `track_production_month` |
 | 409 | 40904 | 删除货物档案时仍有未删除的规格型号 |
 
 复用类目关联校验时，货物模块映射自己的错误码和提示。类目管理用于选择父节点的提示「上级类目须为分类节点」不适用于货物表单。类目关联校验（`src/modules/goods_categories/reference.rs`） · 现有错误映射（`src/views/goods.rs`）

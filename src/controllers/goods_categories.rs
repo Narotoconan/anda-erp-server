@@ -138,7 +138,7 @@ pub async fn create(
 #[utoipa::path(
     patch, path = "/api/goods-categories/{id}", tag = OPENAPI_TAG, summary = "编辑货物类目",
     operation_id = "goods_categories_update",
-    description = "至少提供名称、排序编码、统计单位或默认规格中的一项。默认规格提交数组时整体替换，传空数组清空，只用于以后新建的档案。",
+    description = "至少提供名称、排序编码、统计单位、默认规格或默认生产年月开关中的一项。默认规格和默认生产年月开关只用于以后新建的档案。",
     security(("bearer_auth" = [])),
     params(("id" = String, Path, format = "uuid", description = "货物类目 ID")),
     request_body = UpdateGoodsCategoryParams,

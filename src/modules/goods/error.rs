@@ -28,6 +28,8 @@ pub enum GoodsError {
     HasSkuHistory,
     #[error("the goods archive has SKUs that have not been deleted")]
     HasLiveSkus,
+    #[error("the goods archive has positive stock and cannot change production month tracking")]
+    HasStockForTrackingChange,
     #[error(transparent)]
     Brand(#[from] BrandReferenceError),
     #[error(transparent)]

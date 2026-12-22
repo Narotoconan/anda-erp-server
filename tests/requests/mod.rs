@@ -4,6 +4,7 @@ mod brands;
 mod customers;
 mod goods;
 mod goods_categories;
+mod inventory;
 mod openapi;
 mod purchases;
 mod sku_defaults;

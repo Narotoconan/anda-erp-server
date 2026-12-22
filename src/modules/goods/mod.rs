@@ -12,6 +12,6 @@ pub use error::GoodsError;
 pub(super) use queries::DISPLAY_NAME_SQL;
 pub use service::{create, delete, get, list_options, search, set_status, update};
 pub use types::{
-    CreateGoods, GoodsOption, GoodsProfile, GoodsReference, GoodsSearch, GoodsStatus,
-    ReferenceStatus, UpdateGoods,
+    CreateGoods, GoodsOption, GoodsProfile, GoodsReference, GoodsSearch, GoodsSearchEntry,
+    GoodsStatus, ReferenceStatus, UpdateGoods,
 };

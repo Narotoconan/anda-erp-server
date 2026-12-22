@@ -3,7 +3,7 @@ use serde::{Deserialize, Serialize};
 use utoipa::ToSchema;
 use uuid::Uuid;
 
-use crate::modules::goods::GoodsStatus;
+use crate::modules::{goods::GoodsStatus, inventory::StockStatus};
 
 #[derive(Clone, Copy, Debug, Deserialize, Eq, PartialEq, Serialize, ToSchema)]
 #[serde(rename_all = "snake_case")]
@@ -28,6 +28,7 @@ pub struct CreateSku {
     pub expected_brand_id: Uuid,
     pub expected_goods_category_id: Uuid,
     pub specification: SkuSpecification,
+    pub stock_baseline: Option<i64>,
 }
 
 pub struct UpdateSku {
@@ -35,6 +36,7 @@ pub struct UpdateSku {
     /// 外层为空表示保留，内层为空表示清空。
     #[allow(clippy::option_option)]
     pub model: Option<Option<String>>,
+    pub stock_baseline: Option<i64>,
 }
 
 pub struct SkuSearch {
@@ -51,6 +53,7 @@ pub struct SkuGoods {
     pub brand_id: Uuid,
     pub goods_category_id: Uuid,
     pub status: GoodsStatus,
+    pub track_production_month: bool,
 }
 
 pub struct SkuProfile {
@@ -61,7 +64,20 @@ pub struct SkuProfile {
     pub goods: SkuGoods,
     pub status: SkuStatus,
     pub stat_unit: Option<String>,
+    pub stock_baseline: i64,
+    pub total_stock: i64,
+    pub stock_status: StockStatus,
     pub available_for_new_reference: bool,
     pub created_at: DateTimeWithTimeZone,
     pub updated_at: DateTimeWithTimeZone,
+}
+
+/// 供库存过账在持锁事务内读取的商品快照与生产年月管理开关。
+pub(in crate::modules) struct SkuInventorySnapshot {
+    pub sku_name: String,
+    pub model: Option<String>,
+    pub goods_name: String,
+    pub goods_category_id: Uuid,
+    pub stat_unit: Option<String>,
+    pub track_production_month: bool,
 }

@@ -30,6 +30,7 @@ struct GoodsRow {
     code: String,
     name: String,
     status: DbStatus,
+    track_production_month: bool,
     remark: Option<String>,
     created_at: DateTimeWithTimeZone,
     updated_at: DateTimeWithTimeZone,
@@ -53,6 +54,7 @@ impl From<GoodsRow> for GoodsProfile {
             code: row.code,
             name: row.name,
             status: row.status.into(),
+            track_production_month: row.track_production_month,
             remark: row.remark,
             created_at: row.created_at,
             updated_at: row.updated_at,
@@ -113,6 +115,7 @@ fn profiles() -> Select<Entity> {
     records()
         .columns([
             Column::Status,
+            Column::TrackProductionMonth,
             Column::Remark,
             Column::CreatedAt,
             Column::UpdatedAt,
@@ -152,6 +155,15 @@ pub(super) async fn search(
             "(brands.name ILIKE $1 ESCAPE '!' OR goods_categories.name ILIKE $1 ESCAPE '!')",
             [pattern],
         ));
+    }
+    if let Some(stock_status) = filters.stock_status {
+        let predicate = stock_status.postgres_predicate(
+            "COALESCE((SELECT SUM(ib.quantity) FROM inventory_balances AS ib WHERE ib.sku_code = s.code), 0)",
+            "s.stock_baseline",
+        );
+        query = query.filter(Expr::cust(format!(
+            "EXISTS (SELECT 1 FROM skus AS s WHERE s.goods_id = goods.id AND s.deleted_at IS NULL AND {predicate})"
+        )));
     }
     let paginator = query
         .order_by_desc(Column::CreatedAt)

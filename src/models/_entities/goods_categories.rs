@@ -23,6 +23,7 @@ pub struct Model {
     pub updated_at: DateTimeWithTimeZone,
     #[sea_orm(column_type = "JsonBinary")]
     pub default_skus: Json,
+    pub default_track_production_month: bool,
 }
 
 #[derive(Copy, Clone, Debug, EnumIter, DeriveRelation)]

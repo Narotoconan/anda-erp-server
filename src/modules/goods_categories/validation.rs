@@ -37,6 +37,7 @@ pub(super) fn normalize_create(
     }
     require_stat_unit(input.node_type, input.stat_unit.as_deref())?;
     normalize_default_skus(input.node_type, &mut input.default_skus)?;
+    validate_default_track_production_month(input.node_type, input.default_track_production_month)?;
     Ok(input)
 }
 
@@ -47,10 +48,11 @@ pub(super) fn normalize_update(
         && input.sort_order.is_none()
         && input.stat_unit.is_none()
         && input.default_skus.is_none()
+        && input.default_track_production_month.is_none()
     {
         return Err(invalid_field(
             "请求体",
-            "须至少提供 name、sort_order、stat_unit 或 default_skus 中的一项",
+            "须至少提供 name、sort_order、stat_unit、default_skus 或 default_track_production_month 中的一项",
         ));
     }
     input.name = input.name.map(|name| name.trim().to_owned());
@@ -100,6 +102,19 @@ pub(super) fn require_stat_unit(
 ) -> GoodsCategoryResult<()> {
     if node_type == GoodsCategoryNodeType::Goods && stat_unit.is_none() {
         return Err(invalid_field("stat_unit", "在货物节点为必填项"));
+    }
+    Ok(())
+}
+
+pub(super) fn validate_default_track_production_month(
+    node_type: GoodsCategoryNodeType,
+    track: bool,
+) -> GoodsCategoryResult<()> {
+    if node_type == GoodsCategoryNodeType::Category && track {
+        return Err(invalid_field(
+            "default_track_production_month",
+            "仅货物节点可默认启用生产年月管理",
+        ));
     }
     Ok(())
 }

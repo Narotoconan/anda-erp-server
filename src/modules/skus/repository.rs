@@ -25,6 +25,10 @@ impl Sku {
     pub(super) fn status(&self) -> SkuStatus {
         self.0.status.into()
     }
+
+    pub(super) fn code(&self) -> &str {
+        &self.0.code
+    }
 }
 
 fn for_goods(id: Uuid) -> Select<Entity> {
@@ -47,6 +51,23 @@ pub(in crate::modules) async fn has_live_for_goods(
     for_goods(id)
         .filter(Column::DeletedAt.is_null())
         .exists(txn)
+        .await
+}
+
+/// 在持有所属货物行锁时，按稳定编号顺序共享锁定名下全部未删除的规格型号并返回编号列表。
+pub(in crate::modules) async fn lock_live_codes_for_goods(
+    txn: &DatabaseTransaction,
+    id: Uuid,
+) -> Result<Vec<String>, DbErr> {
+    use sea_orm::QueryOrder;
+    for_goods(id)
+        .filter(Column::DeletedAt.is_null())
+        .select_only()
+        .column(Column::Code)
+        .order_by_asc(Column::Code)
+        .lock_shared()
+        .into_tuple::<String>()
+        .all(txn)
         .await
 }
 
@@ -75,11 +96,13 @@ pub(super) async fn insert(
     txn: &DatabaseTransaction,
     goods_id: Uuid,
     specification: SkuSpecification,
+    stock_baseline: i64,
 ) -> SkuResult<String> {
     let row = ActiveModel {
         goods_id: Set(goods_id),
         name: Set(specification.name),
         model: Set(specification.model),
+        stock_baseline: Set(stock_baseline),
         ..Default::default()
     }
     .insert(txn)
@@ -95,7 +118,10 @@ pub(super) async fn update(
 ) -> SkuResult<()> {
     let name = patch.name.filter(|name| *name != current.name);
     let model = patch.model.filter(|model| *model != current.model);
-    if name.is_none() && model.is_none() {
+    let stock_baseline = patch
+        .stock_baseline
+        .filter(|baseline| *baseline != current.stock_baseline);
+    if name.is_none() && model.is_none() && stock_baseline.is_none() {
         return Ok(());
     }
     let mut active = current.into_active_model();
@@ -104,6 +130,9 @@ pub(super) async fn update(
     }
     if let Some(model) = model {
         active.model = Set(model);
+    }
+    if let Some(stock_baseline) = stock_baseline {
+        active.stock_baseline = Set(stock_baseline);
     }
     active.update(txn).await.map_err(write_error)?;
     Ok(())
@@ -176,4 +205,40 @@ pub(in crate::modules) async fn lock_availability(
         .all(tx)
         .await?;
     super::queries::availability(tx, codes).await
+}
+
+/// 按 `goods -> skus` 顺序对在册（未删除）规格型号加共享锁，并返回库存过账所需的商品快照。
+pub(in crate::modules) async fn lock_live_for_inventory(
+    tx: &DatabaseTransaction,
+    requested: &[String],
+) -> Result<std::collections::HashMap<String, super::types::SkuInventorySnapshot>, DbErr> {
+    use sea_orm::QueryOrder;
+    if requested.is_empty() {
+        return Ok(std::collections::HashMap::new());
+    }
+    let (codes, ids): (Vec<String>, Vec<Uuid>) = Entity::find()
+        .filter(Column::Code.is_in(requested.iter().cloned()))
+        .filter(Column::DeletedAt.is_null())
+        .select_only()
+        .columns([Column::Code, Column::GoodsId])
+        .into_tuple::<(String, Uuid)>()
+        .all(tx)
+        .await?
+        .into_iter()
+        .unzip();
+    if codes.is_empty() {
+        return Ok(std::collections::HashMap::new());
+    }
+    crate::modules::goods::reference::lock_references(tx, ids).await?;
+    let locked_codes: Vec<String> = Entity::find()
+        .filter(Column::Code.is_in(codes))
+        .filter(Column::DeletedAt.is_null())
+        .select_only()
+        .column(Column::Code)
+        .order_by_asc(Column::Code)
+        .lock_shared()
+        .into_tuple::<String>()
+        .all(tx)
+        .await?;
+    super::queries::inventory_snapshots(tx, locked_codes).await
 }

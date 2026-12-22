@@ -83,6 +83,7 @@ async fn documents_the_same_pagination_contract_for_all_paginated_routes() {
             ("get", "/api/purchase-price-history"),
             ("get", "/api/suppliers/{id}/reviews"),
             ("get", "/api/suppliers/{id}/skus"),
+            ("get", "/api/inventory/movements"),
         ] {
             let parameters = document["paths"][path][method]["parameters"]
                 .as_array()
@@ -221,12 +222,12 @@ async fn documents_goods_routes_and_search_body() {
             &search["requestBody"]["content"]["application/json"]["schema"],
         );
         let properties = body["properties"].as_object().unwrap();
-        assert_eq!(properties.len(), 4);
+        assert_eq!(properties.len(), 5);
         for field in ["brand_ids", "goods_category_ids"] {
             assert_eq!(properties[field]["items"]["type"], "string");
             assert_eq!(properties[field]["items"]["format"], "uuid");
         }
-        for field in ["keyword", "status"] {
+        for field in ["keyword", "status", "stock_status"] {
             assert!(properties.contains_key(field));
         }
         let status = &paths["/api/goods/{id}/status"]["put"];
@@ -715,6 +716,55 @@ async fn documents_purchase_operations_and_draft_creation() {
             .unwrap();
         for name in ["score", "only_commented", "sku_code"] {
             assert!(filters.iter().any(|param| param["name"] == name));
+        }
+    })
+    .await;
+}
+
+#[tokio::test]
+#[serial]
+async fn documents_inventory_routes_and_stock_status_contract() {
+    request::<App, _, _>(|server, _| async move {
+        let doc = server.get("/api-docs/openapi.json").await.json::<Value>();
+        let paths = &doc["paths"];
+        for (method, path, success) in [
+            ("get", "/api/goods/{id}/inventory", "200"),
+            ("get", "/api/inventory/skus/{sku_code}", "200"),
+            ("get", "/api/inventory/movements", "200"),
+            ("post", "/api/inventory/movements", "201"),
+        ] {
+            let op = &paths[path][method];
+            assert_eq!(
+                op["security"],
+                json!([{"bearer_auth": []}]),
+                "{method} {path}"
+            );
+            for status in [success, "400", "401"] {
+                assert!(
+                    op["responses"][status].is_object(),
+                    "{method} {path} {status}"
+                );
+            }
+        }
+        assert_eq!(
+            paths["/api/inventory/movements"]["post"]["responses"]["409"]["content"]
+                ["application/json"]["example"]["code"],
+            40933
+        );
+        assert_eq!(
+            doc["components"]["schemas"]["StockStatus"]["enum"],
+            json!(["out_of_stock", "shortage", "low", "sufficient"])
+        );
+        let sku_props = &doc["components"]["schemas"]["SkuListItem"]["properties"];
+        for field in ["stock_baseline", "total_stock", "stock_status"] {
+            assert!(sku_props.get(field).is_some(), "SkuListItem 缺少 {field}");
+        }
+        let goods_props = &doc["components"]["schemas"]["GoodsListItem"]["properties"];
+        for field in ["track_production_month", "total_stock", "skus"] {
+            assert!(
+                goods_props.get(field).is_some(),
+                "GoodsListItem 缺少 {field}"
+            );
         }
     })
     .await;

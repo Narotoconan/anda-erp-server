@@ -41,6 +41,9 @@ impl Goods {
             .goods_category_id
             .filter(|id| *id != self.0.goods_category_id);
         patch.remark = patch.remark.filter(|remark| *remark != self.0.remark);
+        patch.track_production_month = patch
+            .track_production_month
+            .filter(|track| *track != self.0.track_production_month);
         patch
     }
 }
@@ -63,11 +66,16 @@ pub(super) async fn find_live_for_update(
         .map(Goods))
 }
 
-pub(super) async fn insert(txn: &DatabaseTransaction, input: CreateGoods) -> GoodsResult<Uuid> {
+pub(super) async fn insert(
+    txn: &DatabaseTransaction,
+    input: CreateGoods,
+    track_production_month: bool,
+) -> GoodsResult<Uuid> {
     let row = ActiveModel {
         brand_id: Set(input.brand_id),
         goods_category_id: Set(input.goods_category_id),
         remark: Set(input.remark),
+        track_production_month: Set(track_production_month),
         ..Default::default()
     }
     .insert(txn)
@@ -81,7 +89,11 @@ pub(super) async fn update(
     Goods(current): Goods,
     patch: UpdateGoods,
 ) -> GoodsResult<()> {
-    if patch.brand_id.is_none() && patch.goods_category_id.is_none() && patch.remark.is_none() {
+    if patch.brand_id.is_none()
+        && patch.goods_category_id.is_none()
+        && patch.remark.is_none()
+        && patch.track_production_month.is_none()
+    {
         return Ok(());
     }
     let mut active = current.into_active_model();
@@ -93,6 +105,9 @@ pub(super) async fn update(
     }
     if let Some(remark) = patch.remark {
         active.remark = Set(remark);
+    }
+    if let Some(track) = patch.track_production_month {
+        active.track_production_month = Set(track);
     }
     active.update(txn).await.map_err(write_error)?;
     Ok(())

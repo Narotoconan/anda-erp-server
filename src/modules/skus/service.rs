@@ -5,7 +5,11 @@ use uuid::Uuid;
 
 use crate::{
     authentication::VerifiedSession,
-    modules::{admin_write, goods, users},
+    modules::{
+        admin_write, goods,
+        inventory::{self, DEFAULT_STOCK_BASELINE},
+        users,
+    },
     shared::pagination::PageRequest,
 };
 
@@ -14,7 +18,7 @@ use super::{
     get_by_code, queries,
     repository::{self, Sku},
     types::{CreateSku, SkuProfile, SkuSearch, SkuSpecification, SkuStatus, UpdateSku},
-    validation::{normalize_specification, normalize_update},
+    validation::{normalize_specification, normalize_stock_baseline, normalize_update},
 };
 
 pub async fn list(
@@ -54,6 +58,8 @@ pub async fn create(
         Box::pin(async move {
             normalize_specification(&mut input.specification)
                 .map_err(SkuError::InvalidParameters)?;
+            let stock_baseline = normalize_stock_baseline(input.stock_baseline)
+                .map_err(SkuError::InvalidParameters)?;
             let goods = goods::reference::lock_live(txn, input.goods_id)
                 .await?
                 .ok_or(SkuError::GoodsNotFound)?;
@@ -65,7 +71,8 @@ pub async fn create(
             {
                 return Err(SkuError::GoodsAssignmentChanged);
             }
-            let code = repository::insert(txn, input.goods_id, input.specification).await?;
+            let code = repository::insert(txn, input.goods_id, input.specification, stock_baseline)
+                .await?;
             get_by_code(txn, &code).await
         })
     })
@@ -79,7 +86,7 @@ pub(in crate::modules) async fn create_defaults_for_new_goods(
     defaults: Vec<SkuSpecification>,
 ) -> SkuResult<()> {
     for specification in defaults {
-        repository::insert(txn, goods_id, specification).await?;
+        repository::insert(txn, goods_id, specification, DEFAULT_STOCK_BASELINE).await?;
     }
     Ok(())
 }
@@ -124,6 +131,9 @@ pub async fn delete(db: &DatabaseConnection, session: VerifiedSession, id: Uuid)
             let current = lock_for_write(txn, id).await?;
             if current.status() == SkuStatus::Enabled {
                 return Err(SkuError::DeleteEnabled);
+            }
+            if inventory::has_positive_stock(txn, &[current.code().to_owned()]).await? {
+                return Err(SkuError::HasStock);
             }
             repository::soft_delete(txn, current).await
         })

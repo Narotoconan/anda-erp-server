@@ -21,6 +21,8 @@ pub enum SkuError {
     DuplicateName,
     #[error("enabled SKU cannot be deleted")]
     DeleteEnabled,
+    #[error("SKU with positive stock cannot be deleted")]
+    HasStock,
     #[error("the goods archive is disabled")]
     GoodsDisabled,
     #[error("the goods archive brand or category has changed")]

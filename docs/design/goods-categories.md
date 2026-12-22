@@ -9,8 +9,8 @@
 | 接口 | 关键契约 | 对应验收 |
 | --- | --- | --- |
 | 集合 GET、GET /options | 管理树支持 keyword 和 node_type，返回命中路径。选项树只返回有效节点。均不分页 | 3.5.5 |
-| GET /{id}、集合 POST | 详情回填默认清单。顶层显式传 parent_id 为 null，下级指定上级 ID | 3.5.2、3.5.3 |
-| PATCH /{id} | 只接收可编辑项。default_skus 省略保留，数组整体替换，空数组清空，null 无效 | 3.5.7 |
+| GET /{id}、集合 POST | 详情回填默认清单与 `default_track_production_month`。顶层显式传 parent_id 为 null，下级指定上级 ID | 3.5.2、3.5.3 |
+| PATCH /{id} | 只接收可编辑项。`default_skus` 省略保留，数组整体替换，空数组清空，null 无效；`default_track_production_month` 仅货物节点可设为 true | 3.5.7 |
 | PUT /{id}/status、DELETE /{id} | 实际变化时级联设置状态。删除每次只处理一个已停用且没有在册子节点的节点 | 3.5.4 |
 
 ## 两类并发

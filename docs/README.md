@@ -1,6 +1,6 @@
 # Anda ERP 文档与前端接入
 
-本目录可独立复制到前端项目。当前覆盖账号、基础档案和采购共 9 个模块。后端已有对应接口，交互稿供前端实现与验收使用。销售、库存、收发货、结算仍是后续议题。
+本目录可独立复制到前端项目。当前覆盖账号、基础档案、采购和第一阶段库存共 10 个模块。后端已有对应接口，交互稿供前端实现与验收使用。进货收货、销售出货与结算仍是后续议题。
 
 **第一次接入**　先看[前端开发指南](frontend.md)，再将 [OpenAPI 3.1 JSON](openapi.json) 导入接口工具。按下表打开当前模块的业务规则与操作稿，联调时查[响应、分页与错误码](api-response.md)。升级旧客户端时按[业务码迁移对照](api-response.md#业务码迁移对照)更新错误处理。
 
@@ -17,12 +17,13 @@
 | 货物档案 | [3.7](prd/goods.md) | [建档](interaction/goods.md) | [货物](design/goods.md) | 品牌与节点的组合、默认规格复制 |
 | 规格型号 | [3.8](prd/skus.md) | [规格维护](interaction/skus.md) | [规格](design/skus.md) | 管理用 ID，选货用规格编号 |
 | 采购任务、拆单、评价 | [3.9](prd/purchases.md) | [采购工作流](interaction/purchases.md) | [采购](design/purchases.md) | 按 SKU 比价、草稿版本、按单评价 |
+| 库存汇总、生产年月、流水 | [3.10](prd/inventory.md) | [库存面板与过账](interaction/inventory.md) | [库存](design/inventory.md) | 生产年月开关、基准库存状态、近三月/超一年、出货年月下拉 |
 
 [PRD 总目录](prd.md)列出模块范围与交付状态。[跨模块关联](prd/module-relations.md)说明权限变化、原关联保留、历史快照与新增选择的差别。跨模块变更要从两个入口分别验收。
 
 ## 接口文档
 
-- **离线开发**　[openapi.json](openapi.json) 包含本次交付的 44 个路径、67 个操作。按 HTTP 方法和路径定位，查看 parameters、requestBody、responses 以及对应的 components.schemas。工具需支持 OpenAPI 3.1。示例中的 ID、编码、令牌和价格都要换成测试环境实际值。
+- **离线开发**　[openapi.json](openapi.json) 包含本次交付的 47 个路径、71 个操作。按 HTTP 方法和路径定位，查看 parameters、requestBody、responses 以及对应的 components.schemas。工具需支持 OpenAPI 3.1。示例中的 ID、编码、令牌和价格都要换成测试环境实际值。
 - **在线联调**　后端开发环境默认地址为 `http://localhost:5150`。服务启动后可访问 [Swagger UI](http://localhost:5150/docs/) 和[在线 OpenAPI](http://localhost:5150/api-docs/openapi.json)。前端在另一台机器时替换为联调环境地址。在线链接需要运行中的后端，离线阅读无需启动服务。
 - **发现差异**　业务判断查 PRD，参数类型和枚举查同版本契约，控件布局看交互稿。若运行结果与文档不一致，先核对服务版本、请求方法和路径，再记录脱敏请求与响应。不要靠猜测字段、自动补零或忽略错误继续提交。
 

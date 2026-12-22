@@ -63,6 +63,7 @@ mod tests {
                 sort_order: None,
                 stat_unit: None,
                 default_skus: Vec::new(),
+                default_track_production_month: false,
             },
             None,
         )
@@ -75,6 +76,7 @@ mod tests {
             sort_order: None,
             stat_unit: Some(unit.to_owned()),
             default_skus: Vec::new(),
+            default_track_production_month: false,
         };
         let original = repository::insert(&txn, goods_input("具"), Some(&parent.code))
             .await
@@ -100,6 +102,7 @@ mod tests {
                 sort_order: None,
                 stat_unit: Some(Some("箱".to_owned())),
                 default_skus: None,
+                default_track_production_month: None,
             },
         )
         .await

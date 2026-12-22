@@ -6,6 +6,7 @@ use uuid::Uuid;
 
 use crate::modules::{
     goods::GoodsStatus,
+    inventory::StockStatus,
     skus::{
         CreateSku, SkuError, SkuGoods, SkuProfile, SkuSearch, SkuSpecification, SkuStatus,
         UpdateSku,
@@ -24,8 +25,9 @@ pub const CREATE_FIELDS: &[&str] = &[
     "expected_goods_category_id",
     "name",
     "model",
+    "stock_baseline",
 ];
-pub const UPDATE_FIELDS: &[&str] = &["name", "model"];
+pub const UPDATE_FIELDS: &[&str] = &["name", "model", "stock_baseline"];
 pub const FILTER_FIELDS: &[&str] = &[
     "goods_id",
     "status",
@@ -50,6 +52,10 @@ pub struct CreateSkuParams {
     /// 去除首尾空白后最多 50 个字符。空白按未填写处理。
     #[schema(max_length = 50)]
     pub model: Option<String>,
+    /// 库存状态计算的基准库存，正整数。省略时默认 100。
+    #[serde(default, deserialize_with = "deserialize_present_value")]
+    #[schema(value_type = i64, required = false, minimum = 1, example = 100)]
+    pub stock_baseline: Option<i64>,
 }
 
 #[derive(Deserialize, ToSchema)]
@@ -64,6 +70,10 @@ pub struct UpdateSkuParams {
     #[schema(value_type = Option<String>, max_length = 50)]
     #[allow(clippy::option_option)]
     pub model: Option<Option<String>>,
+    /// 省略时保留，传入时须为正整数。
+    #[serde(default, deserialize_with = "deserialize_present_value")]
+    #[schema(value_type = i64, required = false, minimum = 1, example = 100)]
+    pub stock_baseline: Option<i64>,
 }
 
 #[derive(Deserialize, ToSchema)]
@@ -101,6 +111,8 @@ pub struct SkuGoodsResponse {
     #[schema(value_type = String, format = "uuid")]
     pub goods_category_id: Uuid,
     pub status: GoodsStatus,
+    /// 所属货物是否启用生产年月库存管理。
+    pub track_production_month: bool,
 }
 
 #[derive(Serialize, ToSchema)]
@@ -117,6 +129,12 @@ pub struct SkuListItem {
     /// 货物所关联节点的统计单位。
     #[schema(required = true)]
     pub stat_unit: Option<String>,
+    /// 计算库存状态的基准库存，默认 100。
+    pub stock_baseline: i64,
+    /// 当前剩余总库存。
+    pub total_stock: i64,
+    /// 按当前总库存与基准库存实时计算的库存状态。
+    pub stock_status: StockStatus,
     pub available_for_new_reference: bool,
 }
 
@@ -140,6 +158,7 @@ impl From<CreateSkuParams> for CreateSku {
                 name: input.name,
                 model: input.model,
             },
+            stock_baseline: input.stock_baseline,
         }
     }
 }
@@ -149,6 +168,7 @@ impl From<UpdateSkuParams> for UpdateSku {
         Self {
             name: input.name,
             model: input.model,
+            stock_baseline: input.stock_baseline,
         }
     }
 }
@@ -173,6 +193,7 @@ impl From<SkuGoods> for SkuGoodsResponse {
             brand_id: goods.brand_id,
             goods_category_id: goods.goods_category_id,
             status: goods.status,
+            track_production_month: goods.track_production_month,
         }
     }
 }
@@ -187,6 +208,9 @@ impl From<SkuProfile> for SkuListItem {
             goods: sku.goods.into(),
             status: sku.status,
             stat_unit: sku.stat_unit,
+            stock_baseline: sku.stock_baseline,
+            total_stock: sku.total_stock,
+            stock_status: sku.stock_status,
             available_for_new_reference: sku.available_for_new_reference,
         }
     }
@@ -212,6 +236,7 @@ impl From<SkuError> for ApiError {
             SkuError::GoodsNotFound => Self::NotFound("货物不存在"),
             SkuError::DuplicateName => Self::DuplicateName("该货物档案下的规格型号名称已存在"),
             SkuError::DeleteEnabled => Self::DisableBeforeDelete("请先停用规格型号"),
+            SkuError::HasStock => Self::DeleteBlockedByReferences("规格型号仍有库存，无法删除"),
             SkuError::GoodsDisabled => Self::ReferenceDisabled("请先启用所属货物档案"),
             SkuError::GoodsAssignmentChanged => {
                 Self::ReferenceChanged("品牌或货物节点已变更，请重新选择货物档案")

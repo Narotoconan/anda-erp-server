@@ -28,6 +28,7 @@ pub const CATEGORY_FIELDS: &[&str] = &[
     "default_skus[]",
     "default_skus[].name",
     "default_skus[].model",
+    "default_track_production_month",
 ];
 
 #[derive(Deserialize, ToSchema)]
@@ -51,6 +52,9 @@ pub struct CreateGoodsCategoryParams {
     /// 货物节点的默认规格。省略时为空数组。
     #[serde(default)]
     pub default_skus: Vec<SkuSpecification>,
+    /// 建货物档案时默认是否启用生产年月管理。省略时为 false，分类节点固定为 false。
+    #[serde(default)]
+    pub default_track_production_month: bool,
 }
 
 #[derive(Deserialize, ToSchema)]
@@ -74,6 +78,10 @@ pub struct UpdateGoodsCategoryParams {
     #[serde(default, deserialize_with = "deserialize_present_value")]
     #[schema(value_type = Vec<SkuSpecification>, required = false)]
     pub default_skus: Option<Vec<SkuSpecification>>,
+    /// 省略时保留。仅货物节点可设为 true，只影响后续新建的货物档案。
+    #[serde(default, deserialize_with = "deserialize_present_value")]
+    #[schema(value_type = bool, required = false)]
+    pub default_track_production_month: Option<bool>,
 }
 
 #[derive(Deserialize, ToSchema)]
@@ -110,6 +118,8 @@ pub struct GoodsCategoryResponse {
     pub stat_unit: Option<String>,
     /// 建货物档案时使用的默认规格，未配置时为空数组。
     pub default_skus: Vec<SkuSpecification>,
+    /// 建货物档案时默认是否启用生产年月库存管理。
+    pub default_track_production_month: bool,
     /// 创建时间，格式为 YYYY-MM-DD HH:mm:ss（UTC）。
     #[schema(example = "2026-12-01 02:15:00")]
     pub created_at: String,
@@ -153,6 +163,7 @@ impl From<CreateGoodsCategoryParams> for CreateGoodsCategory {
             sort_order: input.sort_order,
             stat_unit: input.stat_unit,
             default_skus: input.default_skus,
+            default_track_production_month: input.default_track_production_month,
         }
     }
 }
@@ -164,6 +175,7 @@ impl From<UpdateGoodsCategoryParams> for UpdateGoodsCategory {
             sort_order: input.sort_order,
             stat_unit: input.stat_unit,
             default_skus: input.default_skus,
+            default_track_production_month: input.default_track_production_month,
         }
     }
 }
@@ -189,6 +201,7 @@ impl From<GoodsCategoryProfile> for GoodsCategoryResponse {
             sort_order: node.sort_order,
             stat_unit: node.stat_unit,
             default_skus: node.default_skus,
+            default_track_production_month: node.default_track_production_month,
             created_at: format_date_time(node.created_at),
             updated_at: format_date_time(node.updated_at),
         }

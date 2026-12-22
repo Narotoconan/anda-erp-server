@@ -23,6 +23,7 @@ const GOODS_QUERIES: &str = "modules/goods/queries.rs";
 const GOODS_MODEL: &str = "models/goods.rs";
 const GOODS_CATEGORY_REPOSITORY: &str = "modules/goods_categories/repository.rs";
 const GOODS_CATEGORY_MODEL: &str = "models/goods_categories.rs";
+const INVENTORY_REPOSITORY: &str = "modules/inventory/repository.rs";
 const PURCHASE_REPOSITORY: &str = "modules/purchases/repository.rs";
 const SKU_REPOSITORY: &str = "modules/skus/repository.rs";
 const SKU_QUERIES: &str = "modules/skus/queries.rs";
@@ -250,6 +251,8 @@ impl Checker<'_> {
                         | "customers"
                         | "goods"
                         | "goods_categories"
+                        | "inventory_balances"
+                        | "inventory_movements"
                         | "skus"
                         | "suppliers"
                         | "purchases"
@@ -284,6 +287,7 @@ impl Checker<'_> {
                 | (CUSTOMER_REPOSITORY, "customers")
                 | (GOODS_REPOSITORY, "goods")
                 | (GOODS_CATEGORY_REPOSITORY, "goods_categories")
+                | (INVENTORY_REPOSITORY, "inventory_balances" | "inventory_movements")
                 | (SKU_REPOSITORY, "skus")
                 | (SUPPLIER_REPOSITORY, "suppliers" | "supplier_skus")
                 | (
@@ -486,6 +490,7 @@ fn detects_direct_grouped_aliased_and_reexported_boundary_crossings() {
         (USER_REPOSITORY, "use crate::models::_entities::brands::Entity;"),
         (BRAND_REPOSITORY, "use crate::models::_entities::suppliers::Entity;"),
         (PURCHASE_REPOSITORY, "use crate::models::_entities::supplier_skus::ActiveModel;"),
+        ("controllers/inventory.rs", "use crate::models::_entities::inventory_balances::Entity;"),
         (SUPPLIER_REPOSITORY, "use crate::models::_entities::purchase_lines::Model;"),
         ("controllers/goods_categories.rs", "use crate::models::_entities::goods_categories::Entity;"),
         ("controllers/customers.rs", "use crate::models::_entities::customers::Entity;"),
@@ -514,6 +519,7 @@ fn detects_direct_grouped_aliased_and_reexported_boundary_crossings() {
         (GOODS_CATEGORY_REPOSITORY, "use crate::models::{_entities::{goods_categories::Entity, sea_orm_active_enums::GoodsCategoryStatus}};"),
         (SKU_QUERIES, "use crate::models::_entities::{skus::Entity, goods::Column, sea_orm_active_enums::SkuStatus};"),
         (SUPPLIER_REPOSITORY, "use crate::models::{_entities::{suppliers::Entity, sea_orm_active_enums::SupplierSource}};"),
+        (INVENTORY_REPOSITORY, "use crate::models::_entities::{inventory_balances::Entity, inventory_movements::ActiveModel};"),
         (APP, "impl Hooks for App { fn truncate() { use crate::models::_entities::users::Entity; remove(Entity); } }"),
         (APP, "impl Hooks for App { fn seed() { load::<crate::models::_entities::users::ActiveModel>(); } }"),
         (USERS_MODULE, "pub(crate) use service::{create_user_from_cli, list_users};"),

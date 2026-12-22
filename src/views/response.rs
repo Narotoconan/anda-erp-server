@@ -73,6 +73,7 @@ pub enum ApiError {
     ReferenceChanged(&'static str),
     ReferenceUnavailable(&'static str),
     DraftIncomplete(i32, &'static str),
+    InsufficientStock(&'static str),
     MethodNotAllowed,
     PayloadTooLarge,
     UnsupportedMediaType,
@@ -113,6 +114,7 @@ impl ApiError {
             Self::ReferenceChanged(message) => (StatusCode::CONFLICT, 40924, message),
             Self::ReferenceUnavailable(message) => (StatusCode::CONFLICT, 40925, message),
             Self::DraftIncomplete(..) => (StatusCode::CONFLICT, 40932, "采购明细不完整"),
+            Self::InsufficientStock(message) => (StatusCode::CONFLICT, 40933, message),
             Self::MethodNotAllowed => (StatusCode::METHOD_NOT_ALLOWED, 40501, "请求方法不支持"),
             Self::PayloadTooLarge => (StatusCode::PAYLOAD_TOO_LARGE, 41301, "请求体过大"),
             Self::UnsupportedMediaType => (

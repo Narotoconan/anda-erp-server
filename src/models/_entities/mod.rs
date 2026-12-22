@@ -6,6 +6,8 @@ pub mod brands;
 pub mod customers;
 pub mod goods;
 pub mod goods_categories;
+pub mod inventory_balances;
+pub mod inventory_movements;
 pub mod purchase_lines;
 pub mod purchase_orders;
 pub mod purchase_supplier_reviews;

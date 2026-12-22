@@ -1922,7 +1922,7 @@
           "货物类目"
         ],
         "summary": "编辑货物类目",
-        "description": "至少提供名称、排序编码、统计单位或默认规格中的一项。默认规格提交数组时整体替换，传空数组清空，只用于以后新建的档案。",
+        "description": "至少提供名称、排序编码、统计单位、默认规格或默认生产年月开关中的一项。默认规格和默认生产年月开关只用于以后新建的档案。",
         "operationId": "goods_categories_update",
         "parameters": [
           {
@@ -2177,7 +2177,7 @@
           "货物管理"
         ],
         "summary": "分页查询货物",
-        "description": "有效会话均可查询。品牌和货物节点可分别多选，关键词匹配品牌或节点名称。",
+        "description": "有效会话均可查询。品牌和货物节点可分别多选，关键词匹配品牌或节点名称，并随行返回货物总库存及名下各规格型号库存摘要。",
         "operationId": "search",
         "parameters": [
           {
@@ -2432,7 +2432,7 @@
           "货物管理"
         ],
         "summary": "编辑货物",
-        "description": "至少提供一个可编辑字段。曾创建规格型号的货物固定品牌和货物节点，仍可编辑备注。",
+        "description": "至少提供一个可编辑字段。曾创建规格型号的货物固定品牌和货物节点，名下仍有库存时不可变更生产年月管理开关。",
         "operationId": "goods_update",
         "parameters": [
           {
@@ -2518,6 +2518,88 @@
                   "code": 40907,
                   "data": null,
                   "message": "货物已有规格型号记录，品牌和货物节点不可更换"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer_auth": []
+          }
+        ]
+      }
+    },
+    "/api/goods/{id}/inventory": {
+      "get": {
+        "tags": [
+          "库存管理"
+        ],
+        "summary": "查询货物库存面板",
+        "description": "有效会话均可查询。返回货物总库存及名下各在册规格型号的总库存、库存状态、近三月库存、超一年库存和按年份分组的年月库存明细。",
+        "operationId": "goods_inventory",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "货物档案 ID",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "year",
+            "in": "query",
+            "description": "按指定年份筛选 `years` 明细；省略或空白时返回全部有库存年份。汇总指标始终保留全量统计。",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "maximum": 2100,
+              "minimum": 2000
+            },
+            "example": 2026
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "查询成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse_GoodsInventoryResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "货物 ID 或年份参数无效",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse_NoData"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "请登录或重新登录",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse_NoData"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "货物不存在或已删除",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse_NoData"
                 }
               }
             }
@@ -2672,6 +2754,285 @@
           },
           "404": {
             "description": "货物不存在或已删除",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse_NoData"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer_auth": []
+          }
+        ]
+      }
+    },
+    "/api/inventory/movements": {
+      "get": {
+        "tags": [
+          "库存管理"
+        ],
+        "summary": "分页查询库存变动流水",
+        "description": "有效会话均可查询。按过账时间倒序、ID 倒序稳定分页返回库存变动流水，历史记录保留过账时的商品快照。",
+        "operationId": "inventory_movements_list",
+        "parameters": [
+          {
+            "name": "sku_code",
+            "in": "query",
+            "description": "按规格型号编号精确筛选。省略或空白时跳过。",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "production_month",
+            "in": "query",
+            "description": "按生产年月（`YYYY-MM`）精确筛选。省略或空白时跳过。",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "movement_type",
+            "in": "query",
+            "description": "按变动类型筛选。省略或空白时跳过。",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/MovementType"
+            }
+          },
+          {
+            "name": "code",
+            "in": "query",
+            "description": "按流水编号字面子串筛选。省略或空白时跳过。",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "date_from",
+            "in": "query",
+            "description": "业务日期起始（含，格式 `YYYY-MM-DD`）。省略或空白时跳过。",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "date_to",
+            "in": "query",
+            "description": "业务日期截止（含，格式 `YYYY-MM-DD`）。省略或空白时跳过。",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "description": "页码，省略或传空白时默认 1",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int64",
+              "default": 1,
+              "minimum": 1
+            }
+          },
+          {
+            "name": "page_size",
+            "in": "query",
+            "description": "每页条数，省略或传空白时默认 20，最大 100",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int64",
+              "default": 20,
+              "maximum": 100,
+              "minimum": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "查询成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse_Page_InventoryMovementItem"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "筛选或分页参数无效",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse_NoData"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "请登录或重新登录",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse_NoData"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer_auth": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "库存管理"
+        ],
+        "summary": "提交手工库存变动（期初/盘点调整）",
+        "description": "三种有效会话角色均可操作。支持批量提交期初录入、盘盈调增或盘亏调减，在同一事务内更新库存余额并写入不可变流水。",
+        "operationId": "inventory_movements_create",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateInventoryMovementsParams"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "过账成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse_InventoryMovementsCreatedResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "请求格式错误或明细参数无效",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse_NoData"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "请登录或重新登录",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse_NoData"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "规格型号不存在或已删除",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse_NoData"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "库存不足或数量溢出",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse_NoData"
+                },
+                "example": {
+                  "code": 40933,
+                  "data": null,
+                  "message": "库存不足"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer_auth": []
+          }
+        ]
+      }
+    },
+    "/api/inventory/skus/{sku_code}": {
+      "get": {
+        "tags": [
+          "库存管理"
+        ],
+        "summary": "查询单个规格型号实时库存及可选年月",
+        "description": "有效会话均可查询。返回指定规格型号的实时总库存、库存状态及仍有库存的生产年月列表（按生产年月升序，供出货下拉使用）。",
+        "operationId": "inventory_sku_show",
+        "parameters": [
+          {
+            "name": "sku_code",
+            "in": "path",
+            "description": "规格型号固定编号",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "example": "SKU000001"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "查询成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse_SkuInventoryResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "规格型号编号无效",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse_NoData"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "请登录或重新登录",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponse_NoData"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "规格型号不存在或已删除",
             "content": {
               "application/json": {
                 "schema": {
@@ -4030,7 +4391,7 @@
           "规格型号管理"
         ],
         "summary": "删除规格型号",
-        "description": "软删除已停用的规格型号，保留原编号。",
+        "description": "软删除已停用且库存为零的规格型号，保留原编号。",
         "operationId": "skus_remove",
         "parameters": [
           {
@@ -4096,16 +4457,29 @@
             }
           },
           "409": {
-            "description": "请先停用规格型号",
+            "description": "规格型号仍在启用或仍有库存",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ApiResponse_NoData"
                 },
-                "example": {
-                  "code": 40903,
-                  "data": null,
-                  "message": "请先停用规格型号"
+                "examples": {
+                  "enabled": {
+                    "summary": "规格型号仍在启用",
+                    "value": {
+                      "code": 40903,
+                      "data": null,
+                      "message": "请先停用规格型号"
+                    }
+                  },
+                  "has_stock": {
+                    "summary": "规格型号仍有库存",
+                    "value": {
+                      "code": 40904,
+                      "data": null,
+                      "message": "规格型号仍有库存，无法删除"
+                    }
+                  }
                 }
               }
             }
@@ -4122,7 +4496,7 @@
           "规格型号管理"
         ],
         "summary": "编辑规格型号",
-        "description": "至少提供名称或型号中的一项。省略的字段保留原值，型号可传 null 或空白清空。",
+        "description": "至少提供名称、型号或基准库存中的一项。省略的字段保留原值，型号可传 null 或空白清空。",
         "operationId": "skus_update",
         "parameters": [
           {
@@ -6171,6 +6545,7 @@
               "sort_order",
               "stat_unit",
               "default_skus",
+              "default_track_production_month",
               "created_at",
               "updated_at"
             ],
@@ -6190,6 +6565,10 @@
                   "$ref": "#/components/schemas/SkuSpecification"
                 },
                 "description": "建货物档案时使用的默认规格，未配置时为空数组。"
+              },
+              "default_track_production_month": {
+                "type": "boolean",
+                "description": "建货物档案时默认是否启用生产年月库存管理。"
               },
               "id": {
                 "type": "string",
@@ -6237,6 +6616,72 @@
           }
         }
       },
+      "ApiResponse_GoodsInventoryResponse": {
+        "type": "object",
+        "required": [
+          "code",
+          "message",
+          "data"
+        ],
+        "properties": {
+          "code": {
+            "type": "integer",
+            "format": "int32",
+            "description": "业务状态码，成功时为 `0`。",
+            "minimum": 0
+          },
+          "data": {
+            "type": "object",
+            "required": [
+              "goods_id",
+              "goods_code",
+              "goods_name",
+              "stat_unit",
+              "track_production_month",
+              "total_stock",
+              "skus"
+            ],
+            "properties": {
+              "goods_code": {
+                "type": "string",
+                "example": "G00001"
+              },
+              "goods_id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "goods_name": {
+                "type": "string"
+              },
+              "skus": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/GoodsInventorySkuResponse"
+                }
+              },
+              "stat_unit": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "total_stock": {
+                "type": "integer",
+                "format": "int64",
+                "description": "该货物名下全部在册规格型号的总库存。"
+              },
+              "track_production_month": {
+                "type": "boolean",
+                "description": "该货物是否启用生产年月库存管理。"
+              }
+            }
+          },
+          "message": {
+            "type": "string",
+            "description": "面向用户的提示信息。"
+          }
+        }
+      },
       "ApiResponse_GoodsResponse": {
         "type": "object",
         "required": [
@@ -6252,35 +6697,100 @@
             "minimum": 0
           },
           "data": {
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/GoodsListItem"
+            "type": "object",
+            "required": [
+              "id",
+              "code",
+              "name",
+              "brand",
+              "goods_category",
+              "stat_unit",
+              "status",
+              "track_production_month",
+              "remark",
+              "created_at",
+              "updated_at"
+            ],
+            "properties": {
+              "brand": {
+                "$ref": "#/components/schemas/GoodsReferenceResponse"
               },
-              {
-                "type": "object",
-                "required": [
-                  "remark",
-                  "created_at",
-                  "updated_at"
-                ],
-                "properties": {
-                  "created_at": {
-                    "type": "string",
-                    "description": "创建时间，格式为 YYYY-MM-DD HH:mm:ss（UTC）。"
-                  },
-                  "remark": {
-                    "type": [
-                      "string",
-                      "null"
-                    ]
-                  },
-                  "updated_at": {
-                    "type": "string",
-                    "description": "更新时间，格式为 YYYY-MM-DD HH:mm:ss（UTC）。"
-                  }
+              "code": {
+                "type": "string",
+                "example": "G00001"
+              },
+              "created_at": {
+                "type": "string",
+                "description": "创建时间，格式为 YYYY-MM-DD HH:mm:ss（UTC）。"
+              },
+              "goods_category": {
+                "$ref": "#/components/schemas/GoodsReferenceResponse"
+              },
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "name": {
+                "type": "string"
+              },
+              "remark": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "stat_unit": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "status": {
+                "$ref": "#/components/schemas/GoodsStatus"
+              },
+              "track_production_month": {
+                "type": "boolean",
+                "description": "是否启用生产年月库存管理。"
+              },
+              "updated_at": {
+                "type": "string",
+                "description": "更新时间，格式为 YYYY-MM-DD HH:mm:ss（UTC）。"
+              }
+            }
+          },
+          "message": {
+            "type": "string",
+            "description": "面向用户的提示信息。"
+          }
+        }
+      },
+      "ApiResponse_InventoryMovementsCreatedResponse": {
+        "type": "object",
+        "required": [
+          "code",
+          "message",
+          "data"
+        ],
+        "properties": {
+          "code": {
+            "type": "integer",
+            "format": "int32",
+            "description": "业务状态码，成功时为 `0`。",
+            "minimum": 0
+          },
+          "data": {
+            "type": "object",
+            "required": [
+              "items"
+            ],
+            "properties": {
+              "items": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/InventoryMovementItem"
                 }
               }
-            ]
+            }
           },
           "message": {
             "type": "string",
@@ -6813,7 +7323,10 @@
                     "brand",
                     "goods_category",
                     "stat_unit",
-                    "status"
+                    "status",
+                    "track_production_month",
+                    "total_stock",
+                    "skus"
                   ],
                   "properties": {
                     "brand": {
@@ -6833,6 +7346,13 @@
                     "name": {
                       "type": "string"
                     },
+                    "skus": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/GoodsListSkuItem"
+                      },
+                      "description": "该货物名下全部在册规格型号的库存摘要。"
+                    },
                     "stat_unit": {
                       "type": [
                         "string",
@@ -6841,6 +7361,15 @@
                     },
                     "status": {
                       "$ref": "#/components/schemas/GoodsStatus"
+                    },
+                    "total_stock": {
+                      "type": "integer",
+                      "format": "int64",
+                      "description": "该货物名下全部在册规格型号的总库存。"
+                    },
+                    "track_production_month": {
+                      "type": "boolean",
+                      "description": "是否启用生产年月库存管理。"
                     }
                   }
                 }
@@ -6947,6 +7476,216 @@
                     },
                     "unit_price": {
                       "type": "string"
+                    }
+                  }
+                }
+              },
+              "page": {
+                "type": "integer",
+                "format": "int64",
+                "minimum": 0
+              },
+              "page_size": {
+                "type": "integer",
+                "format": "int64",
+                "minimum": 0
+              },
+              "total": {
+                "type": "integer",
+                "format": "int64",
+                "minimum": 0
+              },
+              "total_pages": {
+                "type": "integer",
+                "format": "int64",
+                "minimum": 0
+              }
+            }
+          },
+          "message": {
+            "type": "string",
+            "description": "面向用户的提示信息。"
+          }
+        }
+      },
+      "ApiResponse_Page_InventoryMovementItem": {
+        "type": "object",
+        "required": [
+          "code",
+          "message",
+          "data"
+        ],
+        "properties": {
+          "code": {
+            "type": "integer",
+            "format": "int32",
+            "description": "业务状态码，成功时为 `0`。",
+            "minimum": 0
+          },
+          "data": {
+            "type": "object",
+            "required": [
+              "items",
+              "page",
+              "page_size",
+              "total",
+              "total_pages",
+              "has_next",
+              "has_prev"
+            ],
+            "properties": {
+              "has_next": {
+                "type": "boolean"
+              },
+              "has_prev": {
+                "type": "boolean"
+              },
+              "items": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "id",
+                    "code",
+                    "movement_type",
+                    "sku_code",
+                    "production_month",
+                    "delta_quantity",
+                    "balance_before",
+                    "balance_after",
+                    "goods_name",
+                    "goods_category_id",
+                    "sku_name",
+                    "model",
+                    "unit_snapshot",
+                    "stat_unit",
+                    "source_type",
+                    "source_id",
+                    "source_code",
+                    "source_line_id",
+                    "operator_id",
+                    "operator_name",
+                    "business_date",
+                    "occurred_at",
+                    "note"
+                  ],
+                  "properties": {
+                    "balance_after": {
+                      "type": "integer",
+                      "format": "int64"
+                    },
+                    "balance_before": {
+                      "type": "integer",
+                      "format": "int64"
+                    },
+                    "business_date": {
+                      "type": "string",
+                      "description": "业务日期，格式 `YYYY-MM-DD`。",
+                      "example": "2026-12-22"
+                    },
+                    "code": {
+                      "type": "string",
+                      "example": "IM00000001"
+                    },
+                    "delta_quantity": {
+                      "type": "integer",
+                      "format": "int64",
+                      "description": "变动数量（增加为正，减少为负）。"
+                    },
+                    "goods_category_id": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "goods_name": {
+                      "type": "string"
+                    },
+                    "id": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "model": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "movement_type": {
+                      "$ref": "#/components/schemas/MovementType"
+                    },
+                    "note": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "occurred_at": {
+                      "type": "string",
+                      "description": "过账时间，格式 `YYYY-MM-DD HH:mm:ss`（UTC）。",
+                      "example": "2026-12-22 15:00:00"
+                    },
+                    "operator_id": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "operator_name": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "production_month": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "example": "2026-10"
+                    },
+                    "sku_code": {
+                      "type": "string",
+                      "example": "SKU000001"
+                    },
+                    "sku_name": {
+                      "type": "string"
+                    },
+                    "source_code": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "source_id": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "format": "uuid"
+                    },
+                    "source_line_id": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "format": "uuid"
+                    },
+                    "source_type": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "stat_unit": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "description": "按原类目 ID 读取的当前统计单位。"
+                    },
+                    "unit_snapshot": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "description": "过账时记录的统计单位快照。"
                     }
                   }
                 }
@@ -7301,6 +8040,9 @@
                     "goods",
                     "status",
                     "stat_unit",
+                    "stock_baseline",
+                    "total_stock",
+                    "stock_status",
                     "available_for_new_reference"
                   ],
                   "properties": {
@@ -7336,6 +8078,20 @@
                     },
                     "status": {
                       "$ref": "#/components/schemas/SkuStatus"
+                    },
+                    "stock_baseline": {
+                      "type": "integer",
+                      "format": "int64",
+                      "description": "计算库存状态的基准库存，默认 100。"
+                    },
+                    "stock_status": {
+                      "$ref": "#/components/schemas/StockStatus",
+                      "description": "按当前总库存与基准库存实时计算的库存状态。"
+                    },
+                    "total_stock": {
+                      "type": "integer",
+                      "format": "int64",
+                      "description": "当前剩余总库存。"
                     }
                   }
                 }
@@ -7989,6 +8745,111 @@
           }
         }
       },
+      "ApiResponse_SkuInventoryResponse": {
+        "type": "object",
+        "required": [
+          "code",
+          "message",
+          "data"
+        ],
+        "properties": {
+          "code": {
+            "type": "integer",
+            "format": "int32",
+            "description": "业务状态码，成功时为 `0`。",
+            "minimum": 0
+          },
+          "data": {
+            "type": "object",
+            "required": [
+              "sku_id",
+              "sku_code",
+              "sku_name",
+              "model",
+              "sku_status",
+              "goods_id",
+              "goods_code",
+              "goods_name",
+              "goods_status",
+              "stat_unit",
+              "track_production_month",
+              "stock_baseline",
+              "total_stock",
+              "stock_status",
+              "months"
+            ],
+            "properties": {
+              "goods_code": {
+                "type": "string",
+                "example": "G00001"
+              },
+              "goods_id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "goods_name": {
+                "type": "string"
+              },
+              "goods_status": {
+                "$ref": "#/components/schemas/GoodsStatus"
+              },
+              "model": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "months": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/SkuInventoryMonth"
+                },
+                "description": "仍有库存的生产年月列表（按生产年月升序，供出货下拉使用）；未启用生产年月管理时为空数组。"
+              },
+              "sku_code": {
+                "type": "string",
+                "example": "SKU000001"
+              },
+              "sku_id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "sku_name": {
+                "type": "string"
+              },
+              "sku_status": {
+                "$ref": "#/components/schemas/SkuStatus"
+              },
+              "stat_unit": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "stock_baseline": {
+                "type": "integer",
+                "format": "int64"
+              },
+              "stock_status": {
+                "$ref": "#/components/schemas/StockStatus"
+              },
+              "total_stock": {
+                "type": "integer",
+                "format": "int64",
+                "description": "当前剩余总库存。"
+              },
+              "track_production_month": {
+                "type": "boolean",
+                "description": "所属货物是否启用生产年月库存管理。"
+              }
+            }
+          },
+          "message": {
+            "type": "string",
+            "description": "面向用户的提示信息。"
+          }
+        }
+      },
       "ApiResponse_SkuResponse": {
         "type": "object",
         "required": [
@@ -8512,6 +9373,9 @@
                 "goods",
                 "status",
                 "stat_unit",
+                "stock_baseline",
+                "total_stock",
+                "stock_status",
                 "available_for_new_reference"
               ],
               "properties": {
@@ -8547,6 +9411,20 @@
                 },
                 "status": {
                   "$ref": "#/components/schemas/SkuStatus"
+                },
+                "stock_baseline": {
+                  "type": "integer",
+                  "format": "int64",
+                  "description": "计算库存状态的基准库存，默认 100。"
+                },
+                "stock_status": {
+                  "$ref": "#/components/schemas/StockStatus",
+                  "description": "按当前总库存与基准库存实时计算的库存状态。"
+                },
+                "total_stock": {
+                  "type": "integer",
+                  "format": "int64",
+                  "description": "当前剩余总库存。"
                 }
               }
             }
@@ -8792,6 +9670,10 @@
             },
             "description": "货物节点的默认规格。省略时为空数组。"
           },
+          "default_track_production_month": {
+            "type": "boolean",
+            "description": "建货物档案时默认是否启用生产年月管理。省略时为 false，分类节点固定为 false。"
+          },
           "name": {
             "type": "string",
             "description": "去除首尾空白后为 2–50 个字符。",
@@ -8852,6 +9734,84 @@
             ],
             "description": "去除首尾空白后最多 255 个字符。空白按无备注处理。",
             "maxLength": 255
+          },
+          "track_production_month": {
+            "type": "boolean",
+            "description": "是否启用生产年月库存管理。省略时默认继承所属货物节点的设置。"
+          }
+        },
+        "additionalProperties": false
+      },
+      "CreateInventoryMovementLineParams": {
+        "type": "object",
+        "required": [
+          "sku_code",
+          "quantity"
+        ],
+        "properties": {
+          "note": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "单行备注，最多 500 个字符；省略时沿用单据备注。",
+            "maxLength": 500
+          },
+          "production_month": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "生产年月（`YYYY-MM`）。货物启用生产年月管理时必填，未启用时须省略或传 null。",
+            "example": "2026-10"
+          },
+          "quantity": {
+            "type": "integer",
+            "format": "int64",
+            "description": "本次变动数量，正整数。",
+            "example": 50,
+            "minimum": 1
+          },
+          "sku_code": {
+            "type": "string",
+            "description": "规格型号固定编号。",
+            "example": "SKU000001"
+          }
+        },
+        "additionalProperties": false
+      },
+      "CreateInventoryMovementsParams": {
+        "type": "object",
+        "required": [
+          "movement_type",
+          "business_date",
+          "lines"
+        ],
+        "properties": {
+          "business_date": {
+            "type": "string",
+            "format": "date",
+            "description": "业务发生日期，格式 `YYYY-MM-DD`。",
+            "example": "2026-12-22"
+          },
+          "lines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CreateInventoryMovementLineParams"
+            },
+            "description": "1–500 条变动明细，同一批次内不允许重复 `(sku_code, production_month)`。"
+          },
+          "movement_type": {
+            "$ref": "#/components/schemas/ManualMovementType",
+            "description": "手工变动类型：`opening` 期初录入、`adjustment_gain` 盘盈调增、`adjustment_loss` 盘亏调减。"
+          },
+          "note": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "整批备注，最多 500 个字符。",
+            "maxLength": 500
           }
         },
         "additionalProperties": false
@@ -8892,6 +9852,13 @@
             "description": "去除首尾空白后须为 1–50 个字符。",
             "maxLength": 50,
             "minLength": 1
+          },
+          "stock_baseline": {
+            "type": "integer",
+            "format": "int64",
+            "description": "库存状态计算的基准库存，正整数。省略时默认 100。",
+            "example": 100,
+            "minimum": 1
           }
         },
         "additionalProperties": false
@@ -9251,6 +10218,7 @@
           "sort_order",
           "stat_unit",
           "default_skus",
+          "default_track_production_month",
           "created_at",
           "updated_at"
         ],
@@ -9270,6 +10238,10 @@
               "$ref": "#/components/schemas/SkuSpecification"
             },
             "description": "建货物档案时使用的默认规格，未配置时为空数组。"
+          },
+          "default_track_production_month": {
+            "type": "boolean",
+            "description": "建货物档案时默认是否启用生产年月库存管理。"
           },
           "id": {
             "type": "string",
@@ -9354,6 +10326,163 @@
           }
         }
       },
+      "GoodsInventoryResponse": {
+        "type": "object",
+        "required": [
+          "goods_id",
+          "goods_code",
+          "goods_name",
+          "stat_unit",
+          "track_production_month",
+          "total_stock",
+          "skus"
+        ],
+        "properties": {
+          "goods_code": {
+            "type": "string",
+            "example": "G00001"
+          },
+          "goods_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "goods_name": {
+            "type": "string"
+          },
+          "skus": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GoodsInventorySkuResponse"
+            }
+          },
+          "stat_unit": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "total_stock": {
+            "type": "integer",
+            "format": "int64",
+            "description": "该货物名下全部在册规格型号的总库存。"
+          },
+          "track_production_month": {
+            "type": "boolean",
+            "description": "该货物是否启用生产年月库存管理。"
+          }
+        }
+      },
+      "GoodsInventorySkuResponse": {
+        "type": "object",
+        "required": [
+          "id",
+          "code",
+          "name",
+          "model",
+          "status",
+          "stock_baseline",
+          "total_stock",
+          "stock_status",
+          "recent_3m_stock",
+          "over_1y_stock",
+          "available_years",
+          "years"
+        ],
+        "properties": {
+          "available_years": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "format": "int32"
+            },
+            "description": "当前仍有库存的全部生产年份（降序）；未启用生产年月管理时为空数组。"
+          },
+          "code": {
+            "type": "string",
+            "example": "SKU000001"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "model": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "name": {
+            "type": "string"
+          },
+          "over_1y_stock": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "description": "严格超过 12 个自然月的库存总量；未启用生产年月管理时为 null。"
+          },
+          "recent_3m_stock": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "description": "近三个自然月（含当前月）库存总量；未启用生产年月管理时为 null。"
+          },
+          "status": {
+            "$ref": "#/components/schemas/SkuStatus"
+          },
+          "stock_baseline": {
+            "type": "integer",
+            "format": "int64",
+            "description": "计算库存状态的基准库存。"
+          },
+          "stock_status": {
+            "$ref": "#/components/schemas/StockStatus"
+          },
+          "total_stock": {
+            "type": "integer",
+            "format": "int64",
+            "description": "该规格型号全量总库存（不受 `year` 筛选影响）。"
+          },
+          "years": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GoodsInventoryYear"
+            },
+            "description": "按年份降序分组的年月库存明细；未启用生产年月管理时为空数组。"
+          }
+        }
+      },
+      "GoodsInventoryYear": {
+        "type": "object",
+        "description": "按年份分组的库存明细。",
+        "required": [
+          "year",
+          "year_total",
+          "months"
+        ],
+        "properties": {
+          "months": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SkuInventoryMonth"
+            },
+            "description": "该年份下仍有库存的月份列表，按月份升序排列。"
+          },
+          "year": {
+            "type": "integer",
+            "format": "int32",
+            "description": "生产年份。"
+          },
+          "year_total": {
+            "type": "integer",
+            "format": "int64",
+            "description": "该年份下所有月份库存小计。"
+          }
+        }
+      },
       "GoodsListItem": {
         "type": "object",
         "required": [
@@ -9363,7 +10492,10 @@
           "brand",
           "goods_category",
           "stat_unit",
-          "status"
+          "status",
+          "track_production_month",
+          "total_stock",
+          "skus"
         ],
         "properties": {
           "brand": {
@@ -9383,6 +10515,13 @@
           "name": {
             "type": "string"
           },
+          "skus": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GoodsListSkuItem"
+            },
+            "description": "该货物名下全部在册规格型号的库存摘要。"
+          },
           "stat_unit": {
             "type": [
               "string",
@@ -9391,6 +10530,61 @@
           },
           "status": {
             "$ref": "#/components/schemas/GoodsStatus"
+          },
+          "total_stock": {
+            "type": "integer",
+            "format": "int64",
+            "description": "该货物名下全部在册规格型号的总库存。"
+          },
+          "track_production_month": {
+            "type": "boolean",
+            "description": "是否启用生产年月库存管理。"
+          }
+        }
+      },
+      "GoodsListSkuItem": {
+        "type": "object",
+        "required": [
+          "id",
+          "code",
+          "name",
+          "model",
+          "status",
+          "stock_baseline",
+          "total_stock",
+          "stock_status"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "example": "SKU000001"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "model": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "name": {
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/SkuStatus"
+          },
+          "stock_baseline": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "stock_status": {
+            "$ref": "#/components/schemas/StockStatus"
+          },
+          "total_stock": {
+            "type": "integer",
+            "format": "int64"
           }
         }
       },
@@ -9439,35 +10633,66 @@
         }
       },
       "GoodsResponse": {
-        "allOf": [
-          {
-            "$ref": "#/components/schemas/GoodsListItem"
+        "type": "object",
+        "required": [
+          "id",
+          "code",
+          "name",
+          "brand",
+          "goods_category",
+          "stat_unit",
+          "status",
+          "track_production_month",
+          "remark",
+          "created_at",
+          "updated_at"
+        ],
+        "properties": {
+          "brand": {
+            "$ref": "#/components/schemas/GoodsReferenceResponse"
           },
-          {
-            "type": "object",
-            "required": [
-              "remark",
-              "created_at",
-              "updated_at"
-            ],
-            "properties": {
-              "created_at": {
-                "type": "string",
-                "description": "创建时间，格式为 YYYY-MM-DD HH:mm:ss（UTC）。"
-              },
-              "remark": {
-                "type": [
-                  "string",
-                  "null"
-                ]
-              },
-              "updated_at": {
-                "type": "string",
-                "description": "更新时间，格式为 YYYY-MM-DD HH:mm:ss（UTC）。"
-              }
-            }
+          "code": {
+            "type": "string",
+            "example": "G00001"
+          },
+          "created_at": {
+            "type": "string",
+            "description": "创建时间，格式为 YYYY-MM-DD HH:mm:ss（UTC）。"
+          },
+          "goods_category": {
+            "$ref": "#/components/schemas/GoodsReferenceResponse"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "remark": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "stat_unit": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "status": {
+            "$ref": "#/components/schemas/GoodsStatus"
+          },
+          "track_production_month": {
+            "type": "boolean",
+            "description": "是否启用生产年月库存管理。"
+          },
+          "updated_at": {
+            "type": "string",
+            "description": "更新时间，格式为 YYYY-MM-DD HH:mm:ss（UTC）。"
           }
-        ]
+        }
       },
       "GoodsStatus": {
         "type": "string",
@@ -9548,6 +10773,167 @@
           },
           "unit_price": {
             "type": "string"
+          }
+        }
+      },
+      "InventoryMovementItem": {
+        "type": "object",
+        "required": [
+          "id",
+          "code",
+          "movement_type",
+          "sku_code",
+          "production_month",
+          "delta_quantity",
+          "balance_before",
+          "balance_after",
+          "goods_name",
+          "goods_category_id",
+          "sku_name",
+          "model",
+          "unit_snapshot",
+          "stat_unit",
+          "source_type",
+          "source_id",
+          "source_code",
+          "source_line_id",
+          "operator_id",
+          "operator_name",
+          "business_date",
+          "occurred_at",
+          "note"
+        ],
+        "properties": {
+          "balance_after": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "balance_before": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "business_date": {
+            "type": "string",
+            "description": "业务日期，格式 `YYYY-MM-DD`。",
+            "example": "2026-12-22"
+          },
+          "code": {
+            "type": "string",
+            "example": "IM00000001"
+          },
+          "delta_quantity": {
+            "type": "integer",
+            "format": "int64",
+            "description": "变动数量（增加为正，减少为负）。"
+          },
+          "goods_category_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "goods_name": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "model": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "movement_type": {
+            "$ref": "#/components/schemas/MovementType"
+          },
+          "note": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "occurred_at": {
+            "type": "string",
+            "description": "过账时间，格式 `YYYY-MM-DD HH:mm:ss`（UTC）。",
+            "example": "2026-12-22 15:00:00"
+          },
+          "operator_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "operator_name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "production_month": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "example": "2026-10"
+          },
+          "sku_code": {
+            "type": "string",
+            "example": "SKU000001"
+          },
+          "sku_name": {
+            "type": "string"
+          },
+          "source_code": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "source_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "source_line_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "source_type": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "stat_unit": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "按原类目 ID 读取的当前统计单位。"
+          },
+          "unit_snapshot": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "过账时记录的统计单位快照。"
+          }
+        }
+      },
+      "InventoryMovementsCreatedResponse": {
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/InventoryMovementItem"
+            }
           }
         }
       },
@@ -9700,6 +11086,15 @@
           }
         }
       },
+      "ManualMovementType": {
+        "type": "string",
+        "description": "第一阶段手工库存过账允许的变动类型。",
+        "enum": [
+          "opening",
+          "adjustment_gain",
+          "adjustment_loss"
+        ]
+      },
       "MatchItem": {
         "type": "object",
         "required": [
@@ -9799,6 +11194,17 @@
             }
           }
         }
+      },
+      "MovementType": {
+        "type": "string",
+        "description": "全部库存变动流水类型（包含预留给后续进货/出货模块的 `inbound` 与 `outbound`）。",
+        "enum": [
+          "opening",
+          "inbound",
+          "outbound",
+          "adjustment_gain",
+          "adjustment_loss"
+        ]
       },
       "NoData": {
         "type": "null"
@@ -10163,6 +11569,17 @@
                 "type": "null"
               }
             ]
+          },
+          "stock_status": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/StockStatus",
+                "description": "筛选名下至少存在一个处于该库存状态的未删除规格型号的货物。省略、null 或空白时跳过。"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "additionalProperties": false
@@ -10285,7 +11702,8 @@
           "name",
           "brand_id",
           "goods_category_id",
-          "status"
+          "status",
+          "track_production_month"
         ],
         "properties": {
           "brand_id": {
@@ -10308,6 +11726,122 @@
           },
           "status": {
             "$ref": "#/components/schemas/GoodsStatus"
+          },
+          "track_production_month": {
+            "type": "boolean",
+            "description": "所属货物是否启用生产年月库存管理。"
+          }
+        }
+      },
+      "SkuInventoryMonth": {
+        "type": "object",
+        "description": "某生产年月的库存数量。",
+        "required": [
+          "production_month",
+          "month",
+          "quantity"
+        ],
+        "properties": {
+          "month": {
+            "type": "integer",
+            "format": "int32",
+            "description": "月份（1–12）。",
+            "minimum": 0
+          },
+          "production_month": {
+            "type": "string",
+            "description": "生产年月，格式 `YYYY-MM`。",
+            "example": "2026-10"
+          },
+          "quantity": {
+            "type": "integer",
+            "format": "int64",
+            "description": "该生产年月当前剩余库存。"
+          }
+        }
+      },
+      "SkuInventoryResponse": {
+        "type": "object",
+        "required": [
+          "sku_id",
+          "sku_code",
+          "sku_name",
+          "model",
+          "sku_status",
+          "goods_id",
+          "goods_code",
+          "goods_name",
+          "goods_status",
+          "stat_unit",
+          "track_production_month",
+          "stock_baseline",
+          "total_stock",
+          "stock_status",
+          "months"
+        ],
+        "properties": {
+          "goods_code": {
+            "type": "string",
+            "example": "G00001"
+          },
+          "goods_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "goods_name": {
+            "type": "string"
+          },
+          "goods_status": {
+            "$ref": "#/components/schemas/GoodsStatus"
+          },
+          "model": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "months": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SkuInventoryMonth"
+            },
+            "description": "仍有库存的生产年月列表（按生产年月升序，供出货下拉使用）；未启用生产年月管理时为空数组。"
+          },
+          "sku_code": {
+            "type": "string",
+            "example": "SKU000001"
+          },
+          "sku_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "sku_name": {
+            "type": "string"
+          },
+          "sku_status": {
+            "$ref": "#/components/schemas/SkuStatus"
+          },
+          "stat_unit": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "stock_baseline": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "stock_status": {
+            "$ref": "#/components/schemas/StockStatus"
+          },
+          "total_stock": {
+            "type": "integer",
+            "format": "int64",
+            "description": "当前剩余总库存。"
+          },
+          "track_production_month": {
+            "type": "boolean",
+            "description": "所属货物是否启用生产年月库存管理。"
           }
         }
       },
@@ -10321,6 +11855,9 @@
           "goods",
           "status",
           "stat_unit",
+          "stock_baseline",
+          "total_stock",
+          "stock_status",
           "available_for_new_reference"
         ],
         "properties": {
@@ -10356,6 +11893,20 @@
           },
           "status": {
             "$ref": "#/components/schemas/SkuStatus"
+          },
+          "stock_baseline": {
+            "type": "integer",
+            "format": "int64",
+            "description": "计算库存状态的基准库存，默认 100。"
+          },
+          "stock_status": {
+            "$ref": "#/components/schemas/StockStatus",
+            "description": "按当前总库存与基准库存实时计算的库存状态。"
+          },
+          "total_stock": {
+            "type": "integer",
+            "format": "int64",
+            "description": "当前剩余总库存。"
           }
         }
       },
@@ -10411,6 +11962,16 @@
         "enum": [
           "enabled",
           "disabled"
+        ]
+      },
+      "StockStatus": {
+        "type": "string",
+        "description": "规格型号库存状态，由当前总库存与基准库存按整数比例实时计算。\n\n- `out_of_stock`: 数量为 0\n- `shortage`: 数量大于 0 且小于基准库存的 20%\n- `low`: 数量在基准库存的 20% 至 40% 之间（含两端）\n- `sufficient`: 数量大于基准库存的 40%",
+        "enum": [
+          "out_of_stock",
+          "shortage",
+          "low",
+          "sufficient"
         ]
       },
       "SuppliedSku": {
@@ -10755,6 +12316,10 @@
             },
             "description": "省略时保留。提交数组时整体替换，空数组清空。"
           },
+          "default_track_production_month": {
+            "type": "boolean",
+            "description": "省略时保留。仅货物节点可设为 true，只影响后续新建的货物档案。"
+          },
           "name": {
             "type": "string",
             "description": "省略时保留，去除首尾空白后为 2–50 个字符。",
@@ -10802,6 +12367,10 @@
             ],
             "description": "省略时保留，传 null 或空白时清空。",
             "maxLength": 255
+          },
+          "track_production_month": {
+            "type": "boolean",
+            "description": "省略时保留。名下全部规格型号库存为零时允许变更。"
           }
         },
         "additionalProperties": false
@@ -10822,6 +12391,13 @@
             "description": "省略时保留。传入时去除首尾空白后须为 1–50 个字符。",
             "maxLength": 50,
             "minLength": 1
+          },
+          "stock_baseline": {
+            "type": "integer",
+            "format": "int64",
+            "description": "省略时保留，传入时须为正整数。",
+            "example": 100,
+            "minimum": 1
           }
         },
         "additionalProperties": false
@@ -10954,6 +12530,10 @@
     }
   },
   "tags": [
+    {
+      "name": "库存管理",
+      "description": "货物库存面板、规格型号实时库存与生产年月查询、期初及盘点变动流水。"
+    },
     {
       "name": "采购管理",
       "description": "供应货物、采购草稿、供应商比价、拆单与评价。"

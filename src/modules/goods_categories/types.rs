@@ -26,6 +26,7 @@ pub struct CreateGoodsCategory {
     pub sort_order: Option<i32>,
     pub stat_unit: Option<String>,
     pub default_skus: Vec<SkuSpecification>,
+    pub default_track_production_month: bool,
 }
 
 pub struct UpdateGoodsCategory {
@@ -36,6 +37,7 @@ pub struct UpdateGoodsCategory {
     #[allow(clippy::option_option)]
     pub stat_unit: Option<Option<String>>,
     pub default_skus: Option<Vec<SkuSpecification>>,
+    pub default_track_production_month: Option<bool>,
 }
 
 pub struct GoodsCategorySearch {
@@ -53,6 +55,7 @@ pub struct GoodsCategoryProfile {
     pub sort_order: Option<i32>,
     pub stat_unit: Option<String>,
     pub default_skus: Vec<SkuSpecification>,
+    pub default_track_production_month: bool,
     pub created_at: DateTimeWithTimeZone,
     pub updated_at: DateTimeWithTimeZone,
     pub deleted_at: Option<DateTimeWithTimeZone>,

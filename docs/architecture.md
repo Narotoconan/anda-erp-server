@@ -95,6 +95,9 @@ Entity 使用具体路径，仅在所属 Repository、Model 及登记的例外�
 | 采购主表、明细、订单、评价及 `supplier_skus`、`suppliers`、`skus`、`goods`、`brands`、`goods_categories`、`users`（仅评价人 ID 和昵称） | `src/modules/purchases/queries.rs` | 原生 SQL 只读联查，批量比价、按采购单汇总供应商评分及回读原单和评论。三种角色通过会话校验后可查成本，不能向公共选项返回价格 |
 | `supplier_skus`、`purchases`、`purchase_lines`、`skus`、`goods`、`brands`、`goods_categories` | `src/modules/suppliers/queries.rs` | 原生 SQL 合并手动记录和已确认明细，供采购匹配复用。三种角色可查供应货物及来源，保留原档案状态 |
 | 上述四张采购表与 `supplier_skus` 的 `Entity` | `src/app.rs` 的 `App::truncate` | Loco 清表 |
+| `inventory_balances`、`inventory_movements` | `src/modules/inventory/repository.rs` | 库存模块持有，负责余额行锁、原子更新、零库存校验与不可变流水写入 |
+| `inventory_balances`、`inventory_movements`、`skus`、`goods`、`brands`、`goods_categories`、`users`（仅操作人昵称） | `src/modules/inventory/queries.rs` | 原生 SQL 只读联查，提供批量 SKU 汇总、货物库存面板、单 SKU 年月明细与流水分页 |
+| `inventory_balances`、`inventory_movements` 的 `Entity` | `src/app.rs` 的 `App::truncate` | Loco 清表 |
 
 品牌与供应商模块分别拥有 `brands` 和 `suppliers` 的业务读写。各自的编号由 PostgreSQL 序列分配，
 名称使用按小写值比较、仅涵盖未删除记录的唯一索引。品牌企业名称有独立的同类索引，只涵盖已填写的记录。
@@ -160,6 +163,8 @@ JWT 实现（`src/authentication/jwt.rs`） · HTTP 会话提取与错误映射�
 新建货物档案时，货物用例按品牌、货物节点的顺序取共享行锁，从锁定的节点读取默认规格。货物档案写入后，由规格型号模块使用同一事务生成编号和记录。类目清单修改与建档读取竞争同一类目行。 [4.6.4 货物节点的默认规格](prd/module-relations.md#464-货物节点的默认规格)
 
 采购三种角色均可经办。写入事务先用 `validate_session_for_write` 保护账号，新建时在同一事务保存采购主记录和全部明细。编辑、确认和评价锁定采购主记录。新增档案引用再按客户、货物、规格、供应商顺序加共享锁，同类按稳定键排序。确认时对已保存的原行取快照并归单，提交后供货查询即可读到该次采购。手动添加供货范围沿用 `admin_write`。详见 [采购写入顺序](design/purchases.md#5-写入顺序与一致性)。
+
+库存三种角色均可查询和执行手工过账（期初与盘点调整）。库存过账、货物切换 `track_production_month` 与规格型号软删除统一遵循 `users -> goods -> skus -> inventory_balances` 的加锁顺序，余额行按 `(sku_code ASC, production_month ASC NULLS FIRST)` 排序锁定，避免并发死锁与负库存残留。详见 [库存后端设计](design/inventory.md#4-事务边界与统一加锁顺序)。
 
 ## 事务与并发
 

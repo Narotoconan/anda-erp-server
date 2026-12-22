@@ -71,8 +71,9 @@ async fn serves_details_and_controls_all_category_operations() {
         )
         .await;
         assert_eq!(Uuid::parse_str(id(&node)).unwrap().get_version_num(), 7);
-        assert_eq!(node.as_object().unwrap().len(), 11);
+        assert_eq!(node.as_object().unwrap().len(), 12);
         assert_eq!(node["default_skus"], json!([]));
+        assert_eq!(node["default_track_production_month"], false);
         assert_eq!(node["name"], "消防目录");
         assert_eq!(node["code"], "C00001");
         assert_eq!(node["status"], "enabled");

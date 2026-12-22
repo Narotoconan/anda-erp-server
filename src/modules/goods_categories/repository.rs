@@ -209,6 +209,7 @@ pub(super) async fn insert(
         stat_unit: Set(input.stat_unit),
         default_skus: Set(serde_json::to_value(input.default_skus)
             .map_err(|error| DbErr::Json(error.to_string()))?),
+        default_track_production_month: Set(input.default_track_production_month),
         ..Default::default()
     }
     .insert(txn)
@@ -232,7 +233,15 @@ pub(super) async fn update(
     let default_skus = input
         .default_skus
         .filter(|defaults| *defaults != node.default_skus);
-    if name.is_none() && sort_order.is_none() && stat_unit.is_none() && default_skus.is_none() {
+    let default_track_production_month = input
+        .default_track_production_month
+        .filter(|track| *track != node.default_track_production_month);
+    if name.is_none()
+        && sort_order.is_none()
+        && stat_unit.is_none()
+        && default_skus.is_none()
+        && default_track_production_month.is_none()
+    {
         return Ok(node);
     }
     let mut active = for_update(&node);
@@ -248,6 +257,9 @@ pub(super) async fn update(
     if let Some(defaults) = default_skus {
         active.default_skus =
             Set(serde_json::to_value(defaults).map_err(|error| DbErr::Json(error.to_string()))?);
+    }
+    if let Some(track) = default_track_production_month {
+        active.default_track_production_month = Set(track);
     }
     profile(active.update(txn).await.map_err(write_error)?)
 }
@@ -322,6 +334,7 @@ fn profile(node: Model) -> GoodsCategoryResult<GoodsCategoryProfile> {
         stat_unit: node.stat_unit,
         default_skus: serde_json::from_value(node.default_skus)
             .map_err(|error| DbErr::Json(error.to_string()))?,
+        default_track_production_month: node.default_track_production_month,
         created_at: node.created_at,
         updated_at: node.updated_at,
         deleted_at: node.deleted_at,

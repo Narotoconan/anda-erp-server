@@ -1,7 +1,10 @@
 use validator::Validate;
 
-use crate::shared::validation::{
-    append_field_issues, no_nul, normalize_optional_text, trim_in_place, FieldIssue,
+use crate::{
+    modules::inventory::DEFAULT_STOCK_BASELINE,
+    shared::validation::{
+        append_field_issues, no_nul, normalize_optional_text, trim_in_place, FieldIssue,
+    },
 };
 
 use super::{
@@ -25,11 +28,19 @@ pub(in crate::modules) fn normalize_specification(
     validate(Some(&specification.name), specification.model.as_deref())
 }
 
+pub(super) fn normalize_stock_baseline(baseline: Option<i64>) -> Result<i64, Vec<FieldIssue>> {
+    let value = baseline.unwrap_or(DEFAULT_STOCK_BASELINE);
+    if value <= 0 {
+        return Err(vec![FieldIssue::new("stock_baseline", "须为正整数")]);
+    }
+    Ok(value)
+}
+
 pub(super) fn normalize_update(mut input: UpdateSku) -> SkuResult<UpdateSku> {
-    if input.name.is_none() && input.model.is_none() {
+    if input.name.is_none() && input.model.is_none() && input.stock_baseline.is_none() {
         return Err(SkuError::InvalidParameters(vec![FieldIssue::new(
             "请求体",
-            "须至少提供 name 或 model 中的一项",
+            "须至少提供 name、model 或 stock_baseline 中的一项",
         )]));
     }
     if let Some(name) = &mut input.name {
@@ -41,6 +52,9 @@ pub(super) fn normalize_update(mut input: UpdateSku) -> SkuResult<UpdateSku> {
         input.model.as_ref().and_then(|model| model.as_deref()),
     )
     .map_err(SkuError::InvalidParameters)?;
+    if let Some(baseline) = input.stock_baseline {
+        normalize_stock_baseline(Some(baseline)).map_err(SkuError::InvalidParameters)?;
+    }
     Ok(input)
 }
 

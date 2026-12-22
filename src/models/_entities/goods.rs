@@ -18,6 +18,7 @@ pub struct Model {
     pub created_at: DateTimeWithTimeZone,
     pub updated_at: DateTimeWithTimeZone,
     pub deleted_at: Option<DateTimeWithTimeZone>,
+    pub track_production_month: bool,
 }
 
 #[derive(Copy, Clone, Debug, EnumIter, DeriveRelation)]

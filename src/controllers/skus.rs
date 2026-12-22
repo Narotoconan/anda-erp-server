@@ -114,7 +114,7 @@ pub async fn create(
 #[utoipa::path(
     patch, path = "/api/skus/{id}", tag = OPENAPI_TAG, summary = "编辑规格型号",
     operation_id = "skus_update",
-    description = "至少提供名称或型号中的一项。省略的字段保留原值，型号可传 null 或空白清空。",
+    description = "至少提供名称、型号或基准库存中的一项。省略的字段保留原值，型号可传 null 或空白清空。",
     security(("bearer_auth" = [])),
     params(("id" = String, Path, format = "uuid", description = "规格型号 ID")),
     request_body = UpdateSkuParams,
@@ -170,7 +170,7 @@ pub async fn set_status(
 #[utoipa::path(
     delete, path = "/api/skus/{id}", tag = OPENAPI_TAG, summary = "删除规格型号",
     operation_id = "skus_remove",
-    description = "软删除已停用的规格型号，保留原编号。",
+    description = "软删除已停用且库存为零的规格型号，保留原编号。",
     security(("bearer_auth" = [])),
     params(("id" = String, Path, format = "uuid", description = "规格型号 ID")),
     responses(
@@ -179,8 +179,10 @@ pub async fn set_status(
         (status = 401, description = "请登录或重新登录", body = ApiResponse<NoData>),
         (status = 403, description = "无权删除规格型号", body = ApiResponse<NoData>),
         (status = 404, description = "规格型号不存在或已删除", body = ApiResponse<NoData>),
-        (status = 409, description = "请先停用规格型号", body = ApiResponse<NoData>,
-            example = json!(ApiError::from(skus::SkuError::DeleteEnabled).body()))
+        (status = 409, description = "规格型号仍在启用或仍有库存", body = ApiResponse<NoData>, examples(
+            ("enabled" = (summary = "规格型号仍在启用", value = json!(ApiError::from(skus::SkuError::DeleteEnabled).body()))),
+            ("has_stock" = (summary = "规格型号仍有库存", value = json!(ApiError::from(skus::SkuError::HasStock).body())))
+        ))
     )
 )]
 #[debug_handler]

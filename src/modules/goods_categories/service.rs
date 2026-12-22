@@ -19,7 +19,10 @@ use super::{
         CreateGoodsCategory, GoodsCategoryNode, GoodsCategoryNodeType, GoodsCategoryProfile,
         GoodsCategorySearch, GoodsCategoryStatus, UpdateGoodsCategory,
     },
-    validation::{normalize_create, normalize_default_skus, normalize_update, require_stat_unit},
+    validation::{
+        normalize_create, normalize_default_skus, normalize_update, require_stat_unit,
+        validate_default_track_production_month,
+    },
 };
 
 const MAX_DEPTH: i32 = 6;
@@ -89,6 +92,9 @@ pub async fn update(
             }
             if let Some(defaults) = &mut input.default_skus {
                 normalize_default_skus(node.node_type, defaults)?;
+            }
+            if let Some(track) = input.default_track_production_month {
+                validate_default_track_production_month(node.node_type, track)?;
             }
             repository::update(txn, node, input).await
         })

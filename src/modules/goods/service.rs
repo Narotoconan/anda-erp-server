@@ -8,7 +8,7 @@ use crate::{
     modules::{
         admin_write, brands,
         goods_categories::{self, GoodsCategoryNodeType},
-        skus, users,
+        inventory, skus, users,
     },
     shared::{pagination::PageRequest, validation::FieldIssue},
 };
@@ -16,7 +16,10 @@ use crate::{
 use super::{
     error::{GoodsError, GoodsResult},
     queries, repository,
-    types::{CreateGoods, GoodsOption, GoodsProfile, GoodsSearch, GoodsStatus, UpdateGoods},
+    types::{
+        CreateGoods, GoodsOption, GoodsProfile, GoodsSearch, GoodsSearchEntry, GoodsStatus,
+        UpdateGoods,
+    },
     validation::normalize_remark,
 };
 
@@ -25,9 +28,29 @@ pub async fn search(
     session: VerifiedSession,
     filters: GoodsSearch,
     page: PageRequest,
-) -> GoodsResult<(Vec<GoodsProfile>, u64)> {
+) -> GoodsResult<(Vec<GoodsSearchEntry>, u64)> {
     users::validate_session(db, session).await?;
-    queries::search(db, filters, page).await
+    let (profiles, total) = queries::search(db, filters, page).await?;
+    if profiles.is_empty() {
+        return Ok((Vec::new(), total));
+    }
+    let ids: Vec<Uuid> = profiles.iter().map(|profile| profile.id).collect();
+    let mut sku_map = inventory::summarize_goods_skus(db, &ids).await?;
+    let entries = profiles
+        .into_iter()
+        .map(|profile| {
+            let skus = sku_map.remove(&profile.id).unwrap_or_default();
+            let total_stock = skus
+                .iter()
+                .fold(0_i64, |acc, item| acc.saturating_add(item.total_stock));
+            GoodsSearchEntry {
+                profile,
+                total_stock,
+                skus,
+            }
+        })
+        .collect();
+    Ok((entries, total))
 }
 
 pub async fn get(
@@ -62,7 +85,10 @@ pub async fn create(
                 GoodsCategoryNodeType::Goods,
             )
             .await?;
-            let id = repository::insert(txn, input).await?;
+            let track_production_month = input
+                .track_production_month
+                .unwrap_or(node.default_track_production_month);
+            let id = repository::insert(txn, input, track_production_month).await?;
             skus::create_defaults_for_new_goods(txn, id, node.default_skus).await?;
             queries::get(txn, id).await
         })
@@ -82,6 +108,7 @@ pub async fn update(
             if patch.brand_id.is_none()
                 && patch.goods_category_id.is_none()
                 && patch.remark.is_none()
+                && patch.track_production_month.is_none()
             {
                 return Err(GoodsError::InvalidParameters(vec![FieldIssue::new(
                     "请求体",
@@ -94,6 +121,12 @@ pub async fn update(
                 && skus::has_any_for_goods(txn, id).await?
             {
                 return Err(GoodsError::HasSkuHistory);
+            }
+            if changes.track_production_month.is_some() {
+                let sku_codes = skus::lock_live_codes_for_goods(txn, id).await?;
+                if inventory::has_positive_stock(txn, &sku_codes).await? {
+                    return Err(GoodsError::HasStockForTrackingChange);
+                }
             }
             lock_associations(txn, changes.brand_id, changes.goods_category_id).await?;
             repository::update(txn, current, changes).await?;

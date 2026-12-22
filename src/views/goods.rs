@@ -8,9 +8,11 @@ use crate::modules::{
     brands::reference::BrandReferenceError,
     goods::{
         CreateGoods, GoodsError, GoodsOption, GoodsProfile, GoodsReference, GoodsSearch,
-        GoodsStatus, ReferenceStatus, UpdateGoods,
+        GoodsSearchEntry, GoodsStatus, ReferenceStatus, UpdateGoods,
     },
     goods_categories::GoodsCategoryError,
+    inventory::{SkuStockSummary, StockStatus},
+    skus::SkuStatus,
 };
 
 use super::{
@@ -19,7 +21,12 @@ use super::{
     response::ApiError,
 };
 
-pub const GOODS_FIELDS: &[&str] = &["brand_id", "goods_category_id", "remark"];
+pub const GOODS_FIELDS: &[&str] = &[
+    "brand_id",
+    "goods_category_id",
+    "remark",
+    "track_production_month",
+];
 pub const SEARCH_FIELDS: &[&str] = &[
     "brand_ids",
     "brand_ids[]",
@@ -27,6 +34,7 @@ pub const SEARCH_FIELDS: &[&str] = &[
     "goods_category_ids[]",
     "status",
     "keyword",
+    "stock_status",
 ];
 
 #[derive(Deserialize, ToSchema)]
@@ -39,6 +47,10 @@ pub struct CreateGoodsParams {
     /// 去除首尾空白后最多 255 个字符。空白按无备注处理。
     #[schema(max_length = 255)]
     pub remark: Option<String>,
+    /// 是否启用生产年月库存管理。省略时默认继承所属货物节点的设置。
+    #[serde(default, deserialize_with = "deserialize_present_value")]
+    #[schema(value_type = bool, required = false)]
+    pub track_production_month: Option<bool>,
 }
 
 #[derive(Deserialize, ToSchema)]
@@ -57,6 +69,10 @@ pub struct UpdateGoodsParams {
     #[schema(value_type = Option<String>, max_length = 255)]
     #[allow(clippy::option_option)]
     pub remark: Option<Option<String>>,
+    /// 省略时保留。名下全部规格型号库存为零时允许变更。
+    #[serde(default, deserialize_with = "deserialize_present_value")]
+    #[schema(value_type = bool, required = false)]
+    pub track_production_month: Option<bool>,
 }
 
 #[derive(Deserialize, ToSchema)]
@@ -80,6 +96,9 @@ pub struct SearchGoodsParams {
     /// 对品牌名、类目名做字面子串匹配。省略、null 或空白时跳过。
     #[serde(default, deserialize_with = "deserialize_optional_filter")]
     pub keyword: Option<String>,
+    /// 筛选名下至少存在一个处于该库存状态的未删除规格型号的货物。省略、null 或空白时跳过。
+    #[serde(default, deserialize_with = "deserialize_optional_filter")]
+    pub stock_status: Option<StockStatus>,
 }
 
 #[derive(Serialize, ToSchema)]
@@ -89,6 +108,21 @@ pub struct GoodsReferenceResponse {
     pub code: String,
     pub name: String,
     pub status: ReferenceStatus,
+}
+
+#[derive(Serialize, ToSchema)]
+pub struct GoodsListSkuItem {
+    #[schema(value_type = String, format = "uuid")]
+    pub id: Uuid,
+    #[schema(example = "SKU000001")]
+    pub code: String,
+    pub name: String,
+    #[schema(required = true)]
+    pub model: Option<String>,
+    pub status: SkuStatus,
+    pub stock_baseline: i64,
+    pub total_stock: i64,
+    pub stock_status: StockStatus,
 }
 
 #[derive(Serialize, ToSchema)]
@@ -103,12 +137,28 @@ pub struct GoodsListItem {
     #[schema(required = true)]
     pub stat_unit: Option<String>,
     pub status: GoodsStatus,
+    /// 是否启用生产年月库存管理。
+    pub track_production_month: bool,
+    /// 该货物名下全部在册规格型号的总库存。
+    pub total_stock: i64,
+    /// 该货物名下全部在册规格型号的库存摘要。
+    pub skus: Vec<GoodsListSkuItem>,
 }
 
 #[derive(Serialize, ToSchema)]
 pub struct GoodsResponse {
-    #[serde(flatten)]
-    pub goods: GoodsListItem,
+    #[schema(value_type = String, format = "uuid")]
+    pub id: Uuid,
+    #[schema(example = "G00001")]
+    pub code: String,
+    pub name: String,
+    pub brand: GoodsReferenceResponse,
+    pub goods_category: GoodsReferenceResponse,
+    #[schema(required = true)]
+    pub stat_unit: Option<String>,
+    pub status: GoodsStatus,
+    /// 是否启用生产年月库存管理。
+    pub track_production_month: bool,
     #[schema(required = true)]
     pub remark: Option<String>,
     /// 创建时间，格式为 YYYY-MM-DD HH:mm:ss（UTC）。
@@ -131,6 +181,7 @@ impl From<CreateGoodsParams> for CreateGoods {
             brand_id: input.brand_id,
             goods_category_id: input.goods_category_id,
             remark: input.remark,
+            track_production_month: input.track_production_month,
         }
     }
 }
@@ -141,6 +192,7 @@ impl From<UpdateGoodsParams> for UpdateGoods {
             brand_id: input.brand_id,
             goods_category_id: input.goods_category_id,
             remark: input.remark,
+            track_production_month: input.track_production_month,
         }
     }
 }
@@ -152,6 +204,7 @@ impl From<SearchGoodsParams> for GoodsSearch {
             goods_category_ids: input.goods_category_ids.unwrap_or_default(),
             status: input.status,
             keyword: input.keyword,
+            stock_status: input.stock_status,
         }
     }
 }
@@ -167,7 +220,39 @@ impl From<GoodsReference> for GoodsReferenceResponse {
     }
 }
 
-impl From<GoodsProfile> for GoodsListItem {
+impl From<SkuStockSummary> for GoodsListSkuItem {
+    fn from(sku: SkuStockSummary) -> Self {
+        Self {
+            id: sku.id,
+            code: sku.code,
+            name: sku.name,
+            model: sku.model,
+            status: sku.status,
+            stock_baseline: sku.stock_baseline,
+            total_stock: sku.total_stock,
+            stock_status: sku.stock_status,
+        }
+    }
+}
+
+impl From<GoodsSearchEntry> for GoodsListItem {
+    fn from(entry: GoodsSearchEntry) -> Self {
+        Self {
+            id: entry.profile.id,
+            code: entry.profile.code,
+            name: entry.profile.name,
+            brand: entry.profile.brand.into(),
+            goods_category: entry.profile.goods_category.into(),
+            stat_unit: entry.profile.stat_unit,
+            status: entry.profile.status,
+            track_production_month: entry.profile.track_production_month,
+            total_stock: entry.total_stock,
+            skus: entry.skus.into_iter().map(GoodsListSkuItem::from).collect(),
+        }
+    }
+}
+
+impl From<GoodsProfile> for GoodsResponse {
     fn from(goods: GoodsProfile) -> Self {
         Self {
             id: goods.id,
@@ -177,17 +262,10 @@ impl From<GoodsProfile> for GoodsListItem {
             goods_category: goods.goods_category.into(),
             stat_unit: goods.stat_unit,
             status: goods.status,
-        }
-    }
-}
-
-impl From<GoodsProfile> for GoodsResponse {
-    fn from(mut goods: GoodsProfile) -> Self {
-        Self {
-            remark: goods.remark.take(),
+            track_production_month: goods.track_production_month,
+            remark: goods.remark,
             created_at: format_date_time(goods.created_at),
             updated_at: format_date_time(goods.updated_at),
-            goods: goods.into(),
         }
     }
 }
@@ -216,6 +294,9 @@ impl From<GoodsError> for ApiError {
             }
             GoodsError::HasLiveSkus => {
                 Self::DeleteBlockedByReferences("请先删除货物档案下的全部规格型号")
+            }
+            GoodsError::HasStockForTrackingChange => {
+                Self::StateConflict("货物仍有库存，无法变更生产年月管理方式")
             }
             GoodsError::Brand(BrandReferenceError::NotFound) => Self::NotFound("品牌不存在"),
             GoodsError::Brand(BrandReferenceError::Disabled) => {

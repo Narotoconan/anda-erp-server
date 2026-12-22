@@ -6,7 +6,7 @@ use utoipa::{
 };
 
 use crate::controllers::{
-    auth, brands, customers, goods, goods_categories, purchases, skus, suppliers, users,
+    auth, brands, customers, goods, goods_categories, inventory, purchases, skus, suppliers, users,
 };
 
 #[derive(OpenApi)]
@@ -14,6 +14,10 @@ use crate::controllers::{
     info(title = "Anda ERP 接口文档"),
     components(schemas(crate::modules::purchases::CandidateSort)),
     paths(
+        inventory::goods_inventory,
+        inventory::sku_inventory,
+        inventory::list_movements,
+        inventory::create_movements,
         purchases::list,
         purchases::create,
         purchases::show,
@@ -47,6 +51,7 @@ use crate::controllers::{
     ),
     modifiers(&BearerAuth),
     tags(
+        (name = inventory::OPENAPI_TAG, description = "货物库存面板、规格型号实时库存与生产年月查询、期初及盘点变动流水。"),
         (name = purchases::OPENAPI_TAG, description = "供应货物、采购草稿、供应商比价、拆单与评价。"),
         (name = auth::OPENAPI_TAG, description = "账号登录及当前登录用户资料查询。"),
         (name = users::OPENAPI_TAG, description = "用户资料、角色、状态和密码管理。"),

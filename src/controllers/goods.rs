@@ -27,7 +27,7 @@ pub const OPENAPI_TAG: &str = "货物管理";
 
 #[utoipa::path(
     post, path = "/api/goods/search", tag = OPENAPI_TAG, summary = "分页查询货物",
-    description = "有效会话均可查询。品牌和货物节点可分别多选，关键词匹配品牌或节点名称。",
+    description = "有效会话均可查询。品牌和货物节点可分别多选，关键词匹配品牌或节点名称，并随行返回货物总库存及名下各规格型号库存摘要。",
     security(("bearer_auth" = [])),
     params(PaginationParams),
     request_body = SearchGoodsParams,
@@ -156,7 +156,7 @@ pub async fn create(
 #[utoipa::path(
     patch, path = "/api/goods/{id}", tag = OPENAPI_TAG, summary = "编辑货物",
     operation_id = "goods_update",
-    description = "至少提供一个可编辑字段。曾创建规格型号的货物固定品牌和货物节点，仍可编辑备注。",
+    description = "至少提供一个可编辑字段。曾创建规格型号的货物固定品牌和货物节点，名下仍有库存时不可变更生产年月管理开关。",
     security(("bearer_auth" = [])),
     params(("id" = String, Path, format = "uuid", description = "货物 ID")),
     request_body = UpdateGoodsParams,
