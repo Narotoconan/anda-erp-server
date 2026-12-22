@@ -12,6 +12,7 @@ use crate::modules::{
     },
     goods_categories::GoodsCategoryError,
     inventory::{SkuStockSummary, StockStatus},
+    money::format_money,
     skus::SkuStatus,
 };
 
@@ -121,6 +122,9 @@ pub struct GoodsListSkuItem {
     pub model: Option<String>,
     pub status: SkuStatus,
     pub stock_baseline: i64,
+    /// 对外展示的参考零售价，保留三位小数；未定价时为 null。货物列表不返回内部销售底价。
+    #[schema(required = true, example = "45.000")]
+    pub retail_price: Option<String>,
     pub total_stock: i64,
     pub stock_status: StockStatus,
 }
@@ -229,6 +233,7 @@ impl From<SkuStockSummary> for GoodsListSkuItem {
             model: sku.model,
             status: sku.status,
             stock_baseline: sku.stock_baseline,
+            retail_price: sku.retail_price.map(format_money),
             total_stock: sku.total_stock,
             stock_status: sku.stock_status,
         }

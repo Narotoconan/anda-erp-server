@@ -26,7 +26,7 @@ pub const OPENAPI_TAG: &str = "规格型号管理";
 #[utoipa::path(
     get, path = "/api/skus", tag = OPENAPI_TAG, summary = "分页查询规格型号",
     operation_id = "skus_list",
-    description = "有效会话均可查询未删除的规格型号。可选条目要求货物档案和规格型号均启用。",
+    description = "有效会话均可查询未删除的规格型号（仅返回参考零售价，不返回内部销售底价）。可选条目要求货物档案和规格型号均启用。",
     security(("bearer_auth" = [])),
     params(SkuFilters, PaginationParams),
     responses(
@@ -114,7 +114,7 @@ pub async fn create(
 #[utoipa::path(
     patch, path = "/api/skus/{id}", tag = OPENAPI_TAG, summary = "编辑规格型号",
     operation_id = "skus_update",
-    description = "至少提供名称、型号或基准库存中的一项。省略的字段保留原值，型号可传 null 或空白清空。",
+    description = "至少提供名称、型号、基准库存、零售价或销售价中的一项。省略的字段保留原值，型号、零售价和销售价可传 null 或空白清空。",
     security(("bearer_auth" = [])),
     params(("id" = String, Path, format = "uuid", description = "规格型号 ID")),
     request_body = UpdateSkuParams,

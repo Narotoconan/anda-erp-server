@@ -2618,7 +2618,7 @@
           "货物管理"
         ],
         "summary": "查询货物档案下的规格型号",
-        "description": "一次返回档案下全部未删除的规格型号，包含停用记录。没有规格型号时返回空数组。",
+        "description": "货物详情页使用，一次返回档案下全部未删除的规格型号（包含停用记录及参考零售价、内部销售底价）。没有规格型号时返回空数组。",
         "operationId": "list_skus",
         "parameters": [
           {
@@ -2638,7 +2638,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ApiResponse_Vec_SkuListItem"
+                  "$ref": "#/components/schemas/ApiResponse_Vec_GoodsSkuItem"
                 }
               }
             }
@@ -4095,7 +4095,7 @@
           "规格型号管理"
         ],
         "summary": "分页查询规格型号",
-        "description": "有效会话均可查询未删除的规格型号。可选条目要求货物档案和规格型号均启用。",
+        "description": "有效会话均可查询未删除的规格型号（仅返回参考零售价，不返回内部销售底价）。可选条目要求货物档案和规格型号均启用。",
         "operationId": "skus_list",
         "parameters": [
           {
@@ -4496,7 +4496,7 @@
           "规格型号管理"
         ],
         "summary": "编辑规格型号",
-        "description": "至少提供名称、型号或基准库存中的一项。省略的字段保留原值，型号可传 null 或空白清空。",
+        "description": "至少提供名称、型号、基准库存、零售价或销售价中的一项。省略的字段保留原值，型号、零售价和销售价可传 null 或空白清空。",
         "operationId": "skus_update",
         "parameters": [
           {
@@ -8041,6 +8041,7 @@
                     "status",
                     "stat_unit",
                     "stock_baseline",
+                    "retail_price",
                     "total_stock",
                     "stock_status",
                     "available_for_new_reference"
@@ -8068,6 +8069,14 @@
                     },
                     "name": {
                       "type": "string"
+                    },
+                    "retail_price": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "description": "对外展示的参考零售价，保留三位小数；未定价时为 null。列表接口不返回内部销售底价。",
+                      "example": "45.000"
                     },
                     "stat_unit": {
                       "type": [
@@ -8774,6 +8783,8 @@
               "stat_unit",
               "track_production_month",
               "stock_baseline",
+              "retail_price",
+              "sale_price",
               "total_stock",
               "stock_status",
               "months"
@@ -8805,6 +8816,22 @@
                   "$ref": "#/components/schemas/SkuInventoryMonth"
                 },
                 "description": "仍有库存的生产年月列表（按生产年月升序，供出货下拉使用）；未启用生产年月管理时为空数组。"
+              },
+              "retail_price": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "对外参考零售价，保留三位小数；未定价时为 null。",
+                "example": "45.000"
+              },
+              "sale_price": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "内部销售底价，保留三位小数；未定价时为 null。",
+                "example": "32.500"
               },
               "sku_code": {
                 "type": "string",
@@ -8872,6 +8899,7 @@
               {
                 "type": "object",
                 "required": [
+                  "sale_price",
                   "created_at",
                   "updated_at"
                 ],
@@ -8879,6 +8907,14 @@
                   "created_at": {
                     "type": "string",
                     "description": "创建时间，格式为 YYYY-MM-DD HH:mm:ss（UTC）。"
+                  },
+                  "sale_price": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "仅在详情展示的内部销售底价，保留三位小数；未定价时为 null。",
+                    "example": "32.500"
                   },
                   "updated_at": {
                     "type": "string",
@@ -9347,7 +9383,7 @@
           }
         }
       },
-      "ApiResponse_Vec_SkuListItem": {
+      "ApiResponse_Vec_GoodsSkuItem": {
         "type": "object",
         "required": [
           "code",
@@ -9364,69 +9400,28 @@
           "data": {
             "type": "array",
             "items": {
-              "type": "object",
-              "required": [
-                "id",
-                "code",
-                "name",
-                "model",
-                "goods",
-                "status",
-                "stat_unit",
-                "stock_baseline",
-                "total_stock",
-                "stock_status",
-                "available_for_new_reference"
-              ],
-              "properties": {
-                "available_for_new_reference": {
-                  "type": "boolean"
+              "allOf": [
+                {
+                  "$ref": "#/components/schemas/SkuListItem"
                 },
-                "code": {
-                  "type": "string",
-                  "example": "SKU000123"
-                },
-                "goods": {
-                  "$ref": "#/components/schemas/SkuGoodsResponse"
-                },
-                "id": {
-                  "type": "string",
-                  "format": "uuid"
-                },
-                "model": {
-                  "type": [
-                    "string",
-                    "null"
-                  ]
-                },
-                "name": {
-                  "type": "string"
-                },
-                "stat_unit": {
-                  "type": [
-                    "string",
-                    "null"
+                {
+                  "type": "object",
+                  "required": [
+                    "sale_price"
                   ],
-                  "description": "货物所关联节点的统计单位。"
-                },
-                "status": {
-                  "$ref": "#/components/schemas/SkuStatus"
-                },
-                "stock_baseline": {
-                  "type": "integer",
-                  "format": "int64",
-                  "description": "计算库存状态的基准库存，默认 100。"
-                },
-                "stock_status": {
-                  "$ref": "#/components/schemas/StockStatus",
-                  "description": "按当前总库存与基准库存实时计算的库存状态。"
-                },
-                "total_stock": {
-                  "type": "integer",
-                  "format": "int64",
-                  "description": "当前剩余总库存。"
+                  "properties": {
+                    "sale_price": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "description": "仅在详情展示的内部销售底价，保留三位小数；未定价时为 null。",
+                      "example": "32.500"
+                    }
+                  }
                 }
-              }
+              ],
+              "description": "货物详情页下展示的规格型号条目，在列表字段基础上附带内部销售底价。"
             }
           },
           "message": {
@@ -9852,6 +9847,22 @@
             "description": "去除首尾空白后须为 1–50 个字符。",
             "maxLength": 50,
             "minLength": 1
+          },
+          "retail_price": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "对外展示的参考零售价（人民币十进制字符串，正数，最多三位小数）。省略、null 或空白按未定价保存。",
+            "example": "45.000"
+          },
+          "sale_price": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "仅在详情展示的内部销售底价（人民币十进制字符串，正数，最多三位小数）。省略、null 或空白按未定价保存。",
+            "example": "32.500"
           },
           "stock_baseline": {
             "type": "integer",
@@ -10381,6 +10392,8 @@
           "model",
           "status",
           "stock_baseline",
+          "retail_price",
+          "sale_price",
           "total_stock",
           "stock_status",
           "recent_3m_stock",
@@ -10429,6 +10442,22 @@
             ],
             "format": "int64",
             "description": "近三个自然月（含当前月）库存总量；未启用生产年月管理时为 null。"
+          },
+          "retail_price": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "对外参考零售价，保留三位小数；未定价时为 null。",
+            "example": "45.000"
+          },
+          "sale_price": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "内部销售底价，保留三位小数；未定价时为 null。",
+            "example": "32.500"
           },
           "status": {
             "$ref": "#/components/schemas/SkuStatus"
@@ -10551,6 +10580,7 @@
           "model",
           "status",
           "stock_baseline",
+          "retail_price",
           "total_stock",
           "stock_status"
         ],
@@ -10571,6 +10601,14 @@
           },
           "name": {
             "type": "string"
+          },
+          "retail_price": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "对外展示的参考零售价，保留三位小数；未定价时为 null。货物列表不返回内部销售底价。",
+            "example": "45.000"
           },
           "status": {
             "$ref": "#/components/schemas/SkuStatus"
@@ -10693,6 +10731,30 @@
             "description": "更新时间，格式为 YYYY-MM-DD HH:mm:ss（UTC）。"
           }
         }
+      },
+      "GoodsSkuItem": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/SkuListItem"
+          },
+          {
+            "type": "object",
+            "required": [
+              "sale_price"
+            ],
+            "properties": {
+              "sale_price": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "仅在详情展示的内部销售底价，保留三位小数；未定价时为 null。",
+                "example": "32.500"
+              }
+            }
+          }
+        ],
+        "description": "货物详情页下展示的规格型号条目，在列表字段基础上附带内部销售底价。"
       },
       "GoodsStatus": {
         "type": "string",
@@ -11775,6 +11837,8 @@
           "stat_unit",
           "track_production_month",
           "stock_baseline",
+          "retail_price",
+          "sale_price",
           "total_stock",
           "stock_status",
           "months"
@@ -11806,6 +11870,22 @@
               "$ref": "#/components/schemas/SkuInventoryMonth"
             },
             "description": "仍有库存的生产年月列表（按生产年月升序，供出货下拉使用）；未启用生产年月管理时为空数组。"
+          },
+          "retail_price": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "对外参考零售价，保留三位小数；未定价时为 null。",
+            "example": "45.000"
+          },
+          "sale_price": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "内部销售底价，保留三位小数；未定价时为 null。",
+            "example": "32.500"
           },
           "sku_code": {
             "type": "string",
@@ -11856,6 +11936,7 @@
           "status",
           "stat_unit",
           "stock_baseline",
+          "retail_price",
           "total_stock",
           "stock_status",
           "available_for_new_reference"
@@ -11883,6 +11964,14 @@
           },
           "name": {
             "type": "string"
+          },
+          "retail_price": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "对外展示的参考零售价，保留三位小数；未定价时为 null。列表接口不返回内部销售底价。",
+            "example": "45.000"
           },
           "stat_unit": {
             "type": [
@@ -11918,6 +12007,7 @@
           {
             "type": "object",
             "required": [
+              "sale_price",
               "created_at",
               "updated_at"
             ],
@@ -11925,6 +12015,14 @@
               "created_at": {
                 "type": "string",
                 "description": "创建时间，格式为 YYYY-MM-DD HH:mm:ss（UTC）。"
+              },
+              "sale_price": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "仅在详情展示的内部销售底价，保留三位小数；未定价时为 null。",
+                "example": "32.500"
               },
               "updated_at": {
                 "type": "string",
@@ -12391,6 +12489,22 @@
             "description": "省略时保留。传入时去除首尾空白后须为 1–50 个字符。",
             "maxLength": 50,
             "minLength": 1
+          },
+          "retail_price": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "省略时保留，传入 null 或空白时清空；有值时须为正数且最多三位小数。",
+            "example": "45.000"
+          },
+          "sale_price": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "省略时保留，传入 null 或空白时清空；有值时须为正数且最多三位小数。",
+            "example": "32.500"
           },
           "stock_baseline": {
             "type": "integer",

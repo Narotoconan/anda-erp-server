@@ -19,7 +19,7 @@ use crate::{
         pagination::{Page, Pagination, PaginationParams},
         parameters::{json_error, uuid_path},
         response::{ApiError, ApiResponse, NoData},
-        skus::SkuListItem,
+        skus::GoodsSkuItem,
     },
 };
 
@@ -99,11 +99,11 @@ pub async fn show(
 
 #[utoipa::path(
     get, path = "/api/goods/{id}/skus", tag = OPENAPI_TAG, summary = "查询货物档案下的规格型号",
-    description = "一次返回档案下全部未删除的规格型号，包含停用记录。没有规格型号时返回空数组。",
+    description = "货物详情页使用，一次返回档案下全部未删除的规格型号（包含停用记录及参考零售价、内部销售底价）。没有规格型号时返回空数组。",
     security(("bearer_auth" = [])),
     params(("id" = String, Path, format = "uuid", description = "货物档案 ID")),
     responses(
-        (status = 200, description = "查询成功", body = ApiResponse<Vec<SkuListItem>>),
+        (status = 200, description = "查询成功", body = ApiResponse<Vec<GoodsSkuItem>>),
         (status = 400, description = "货物档案 ID 无效", body = ApiResponse<NoData>),
         (status = 401, description = "请登录或重新登录", body = ApiResponse<NoData>),
         (status = 404, description = "货物档案不存在或已删除", body = ApiResponse<NoData>)
@@ -114,9 +114,9 @@ pub async fn list_skus(
     session: VerifiedSession,
     State(ctx): State<AppContext>,
     path: Result<Path<Uuid>, PathRejection>,
-) -> Result<Json<ApiResponse<Vec<SkuListItem>>>, ApiError> {
+) -> Result<Json<ApiResponse<Vec<GoodsSkuItem>>>, ApiError> {
     let records = skus::list_for_goods(&ctx.db, session, uuid_path(path)?).await?;
-    let data = records.into_iter().map(SkuListItem::from).collect();
+    let data = records.into_iter().map(GoodsSkuItem::from).collect();
     Ok(Json(ApiResponse::success("查询成功", data)))
 }
 

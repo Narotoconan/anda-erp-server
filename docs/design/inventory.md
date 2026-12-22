@@ -17,7 +17,7 @@
 
 ## 2. 持久化与迁移
 
-迁移（`migration/src/m20261222_150000_inventory.rs`）采用向后兼容方式升级既有主表，并新建两张核心库存表和一条流水编号序列：
+迁移（`migration/src/m20261222_150000_inventory.rs` 与 `migration/src/m20261222_160000_add_sku_prices.rs`）采用向后兼容方式升级既有主表，并新建两张核心库存表和一条流水编号序列：
 
 ### 2.1 主数据表扩展
 
@@ -25,7 +25,7 @@
 | --- | --- | --- |
 | `goods_categories` | `default_track_production_month boolean` | `NOT NULL DEFAULT false`，`CHECK (node_type = 'goods' OR default_track_production_month = false)` |
 | `goods` | `track_production_month boolean` | `NOT NULL DEFAULT false`，建档省略时继承所属货物节点默认值 |
-| `skus` | `stock_baseline bigint` | `NOT NULL DEFAULT 100`，`CHECK (stock_baseline > 0)` |
+| `skus` | `stock_baseline bigint`、`retail_price numeric(20,3)`、`sale_price numeric(20,3)` | `stock_baseline NOT NULL DEFAULT 100 CHECK (> 0)`；`retail_price` 与 `sale_price` 可空、`CHECK (IS NULL OR > 0)` |
 
 ### 2.2 库存核心表
 
@@ -79,8 +79,8 @@
 
 | 方法与路径 | 说明 |
 | --- | --- |
-| `GET /api/goods/{id}/inventory` | 查询货物库存面板，支持可选 `?year=2026`。返回 `goods_id`、`goods_code`、`goods_name`、`stat_unit`、`track_production_month`、`total_stock` 和 `skus`（含 `total_stock`、`stock_baseline`、`stock_status`、`recent_3m_stock`、`over_1y_stock`、`available_years` 与按年降序、年内按月升序的 `years`） |
-| `GET /api/inventory/skus/{sku_code}` | 查询单 SKU 实时总库存、状态及按 `production_month ASC` 排序的正库存年月列表 `months`（供出货下拉使用） |
+| `GET /api/goods/{id}/inventory` | 查询货物库存面板，支持可选 `?year=2026`。返回 `goods_id`、`goods_code`、`goods_name`、`stat_unit`、`track_production_month`、`total_stock` 和 `skus`（含 `retail_price`、`sale_price`、`total_stock`、`stock_baseline`、`stock_status`、`recent_3m_stock`、`over_1y_stock`、`available_years` 与按年降序、年内按月升序的 `years`） |
+| `GET /api/inventory/skus/{sku_code}` | 查询单 SKU 实时总库存、状态、`retail_price`、`sale_price` 及按 `production_month ASC` 排序的正库存年月列表 `months`（供出货下拉使用） |
 | `GET /api/inventory/movements` | 分页查询流水，支持 `sku_code`、`production_month`、`movement_type`、`code`、`date_from`、`date_to`，按 `occurred_at DESC, id DESC` 排序 |
 | `POST /api/inventory/movements` | 批量过账手工变动（`opening`、`adjustment_gain`、`adjustment_loss`），提交 1–500 行，成功返回 `201` 及生成的 `items` |
 
@@ -90,8 +90,8 @@
 | --- | --- |
 | `POST/PATCH/GET /api/goods-categories` | 新增 `default_track_production_month`（默认 `false`，分类节点固定 `false`） |
 | `POST/PATCH/GET /api/goods` | 新增 `track_production_month`（建档省略时继承节点默认值） |
-| `POST /api/goods/search` | 请求体新增可选 `stock_status` 筛选；列表项新增 `track_production_month`、`total_stock` 和 `skus` 摘要数组（1 次分页查询 + 1 次批量聚合查询，无 N+1） |
-| `POST/PATCH/GET /api/skus`、`GET /api/goods/{id}/skus` | 创建/编辑新增可选 `stock_baseline`（默认 `100`，正整数）；响应新增 `stock_baseline`、`total_stock`、`stock_status` 及 `goods.track_production_month` |
+| `POST /api/goods/search` | 请求体新增可选 `stock_status` 筛选；列表项新增 `track_production_month`、`total_stock` 和 `skus` 摘要数组（仅含 `retail_price`，不含 `sale_price`；1 次分页查询 + 1 次批量聚合查询，无 N+1） |
+| `POST/PATCH/GET /api/skus`、`GET /api/goods/{id}/skus` | 创建/编辑新增可选 `stock_baseline`（默认 `100`）、`retail_price`、`sale_price`；响应新增 `stock_baseline`、`retail_price`、`total_stock`、`stock_status` 及 `goods.track_production_month`；仅详情类接口（`GET /api/goods/{id}/skus`、`GET/POST/PATCH /api/skus/{id}`）返回 `sale_price`，公开列表 `GET /api/skus` 不返回 `sale_price` |
 
 ### 5.3 手工过账请求示例
 

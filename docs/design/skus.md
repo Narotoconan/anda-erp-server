@@ -57,6 +57,8 @@
 | `model` | `VARCHAR(50) NULL` | 可选型号，无唯一约束 |
 | `status` | `enabled` / `disabled` | 启停，默认启用 |
 | `stock_baseline` | `BIGINT` | 库存状态计算的基准库存，默认 `100`，`CHECK (stock_baseline > 0)` |
+| `retail_price` | `NUMERIC(20,3) NULL` | 对外展示的参考零售价（人民币，正数，精确到 `0.001` 元），未定价时为空 |
+| `sale_price` | `NUMERIC(20,3) NULL` | 仅在详情展示的内部销售底价（人民币，正数，精确到 `0.001` 元），未定价时为空 |
 | `created_at`、`updated_at` | `TIMESTAMPTZ` | 创建及最后实际修改时间 |
 | `deleted_at` | `TIMESTAMPTZ NULL` | 软删除时间 |
 
@@ -77,15 +79,15 @@
 | `POST /api/goods-categories` | 新增货物节点时可同时提交 `default_skus`，省略时为空。每项形如 `{"name":"4kg","model":"MFZ4"}`，`model` 可省略或传 `null`。 |
 | `PATCH /api/goods-categories/{id}` | 管理员和超管可提交 `default_skus` 数组整体替换清单。省略时保留，`[]` 清空，传 `null` 返回参数错误。 |
 | `POST /api/goods` | 建档时读取已锁定的货物节点清单并自动生成 SKU。成功返回货物详情，通过 `GET /api/goods/{id}/skus` 读取档案的规格型号。 |
-| `GET /api/goods/{id}/skus` | 货物档案页使用。`id` 为货物档案 UUID，`data` 一次返回该档案下全部未删除的规格型号，包含启用和停用记录。无规格型号时为 `[]`。档案停用时仍可查询，档案不存在或已删除时返回 `404 / 40402`。 |
-| `GET /api/skus` | 支持 `goods_id`、`status`、`keyword`、`available_for_new_reference` 和分页。管理查询排除软删除记录，`status` 按规格型号自身状态筛选。`available_for_new_reference=true` 要求货物与规格型号都启用，`false` 查询不可选的在册条目。关键词匹配货物名称、规格型号名称、型号和编号，按 `created_at DESC, id DESC` 稳定排序。 |
-| `GET /api/skus/{id}` | 详情返回内部 ID、所属货物档案（含 `track_production_month`）、`name`、`model`、`code`、`status`、`stat_unit`、`stock_baseline`、`total_stock`、`stock_status`、`available_for_new_reference` 和时间字段。关联模块通过原编号回读历史，管理详情排除软删除记录。 |
-| `POST /api/skus` | 正文为 `{goods_id, expected_brand_id, expected_goods_category_id, name, model?, stock_baseline?}`。`stock_baseline` 省略时默认 `100`。归属信息由当前档案详情带入，用于拦截首次建档前的并发归属更正。成功 `201`，返回详情，`Location` 指向 `/api/skus/{id}`。复制新增复用此入口。 |
-| `PATCH /api/skus/{id}` | 正文为 `{name?, model?, stock_baseline?}`，至少提供一个字段。省略字段保留原值。名称传空白或 `null` 返回参数错误，型号传空白或 `null` 可清空，`stock_baseline` 传 `null` 或非正整数返回参数错误。成功 `200`，返回详情。 |
+| `GET /api/goods/{id}/skus` | 货物详情页使用。`id` 为货物档案 UUID，`data` 一次返回该档案下全部未删除的规格型号，包含启用和停用记录，同时返回 `retail_price` 与 `sale_price`。无规格型号时为 `[]`。档案停用时仍可查询，档案不存在或已删除时返回 `404 / 40402`。 |
+| `GET /api/skus` | 支持 `goods_id`、`status`、`keyword`、`available_for_new_reference` 和分页。管理查询排除软删除记录，`status` 按规格型号自身状态筛选。`available_for_new_reference=true` 要求货物与规格型号都启用，`false` 查询不可选的在册条目。关键词匹配货物名称、规格型号名称、型号和编号，按 `created_at DESC, id DESC` 稳定排序。**仅返回 `retail_price`，不返回 `sale_price`。** |
+| `GET /api/skus/{id}` | 详情返回内部 ID、所属货物档案（含 `track_production_month`）、`name`、`model`、`code`、`status`、`stat_unit`、`stock_baseline`、`retail_price`、`sale_price`、`total_stock`、`stock_status`、`available_for_new_reference` 和时间字段。关联模块通过原编号回读历史，管理详情排除软删除记录。 |
+| `POST /api/skus` | 正文为 `{goods_id, expected_brand_id, expected_goods_category_id, name, model?, stock_baseline?, retail_price?, sale_price?}`。`stock_baseline` 省略时默认 `100`；`retail_price`、`sale_price` 选填，省略、传 `null` 或空白均保存为空。归属信息由当前档案详情带入，用于拦截首次建档前的并发归属更正。成功 `201`，返回详情，`Location` 指向 `/api/skus/{id}`。复制新增复用此入口。 |
+| `PATCH /api/skus/{id}` | 正文为 `{name?, model?, stock_baseline?, retail_price?, sale_price?}`，至少提供一个字段。省略字段保留原值。名称传空白或 `null` 返回参数错误，型号、零售价和销售价传空白或 `null` 可清空，`stock_baseline` 传 `null` 或非正整数返回参数错误，价格非法返回 `400/40002`。成功 `200`，返回详情。 |
 | `PUT /api/skus/{id}/status` | 正文为 `{status}`。成功 `200`，`data: null`。 |
 | `DELETE /api/skus/{id}` | 事务内检查记录仍为停用且库存为零，再写入 `deleted_at`。成功 `200`，`data: null`。 |
 
-档案列表的 `data` 是数组，按 `created_at DESC, id DESC` 排序。跨档案检索的 `data` 是分页对象。两个入口共用列表项，包含 `id`、`code`、`name`、`model`、`goods`、`status`、`stat_unit`、`stock_baseline`、`total_stock`、`stock_status` 和 `available_for_new_reference`。`goods` 包含 `id`、`code`、`name`、`brand_id`、`goods_category_id`、`status` 和 `track_production_month`。详情另含 `created_at` 和 `updated_at`。可选筛选空白时跳过。创建、修改、启停和删除在事务内复核，按货物在前、规格型号在后的约定取锁；删除前另按统一锁序检查库存余额为零。建立下游新引用时沿用此顺序。查重由唯一索引保证。参数使用 Serde 与 validator 校验，返回项目统一的参数错误。 [接口响应规范](../api-response.md) · [库存后端设计](inventory.md)
+跨档案检索（`GET /api/skus`）的列表项为 `SkuListItem`，包含 `id`、`code`、`name`、`model`、`goods`、`status`、`stat_unit`、`stock_baseline`、`retail_price`、`total_stock`、`stock_status` 和 `available_for_new_reference`（不含 `sale_price`）。货物详情规格列表（`GET /api/goods/{id}/skus`）的列表项为 `GoodsSkuItem`，在 `SkuListItem` 基础上补充 `sale_price`。`goods` 包含 `id`、`code`、`name`、`brand_id`、`goods_category_id`、`status` 和 `track_production_month`。详情另含 `sale_price`、`created_at` 和 `updated_at`。可选筛选空白时跳过。创建、修改、启停和删除在事务内复核，按货物在前、规格型号在后的约定取锁；删除前另按统一锁序检查库存余额为零。建立下游新引用时沿用此顺序。查重由唯一索引保证。参数使用 Serde 与 validator 校验，返回项目统一的参数错误。 [接口响应规范](../api-response.md) · [库存后端设计](inventory.md)
 
 | HTTP 状态 / 业务码 | 场景 |
 | --- | --- |

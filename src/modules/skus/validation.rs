@@ -1,7 +1,11 @@
+use sea_orm::prelude::Decimal;
 use validator::Validate;
 
 use crate::{
-    modules::inventory::DEFAULT_STOCK_BASELINE,
+    modules::{
+        inventory::DEFAULT_STOCK_BASELINE,
+        money::{parse_positive_money, POSITIVE_MONEY_RULE},
+    },
     shared::validation::{
         append_field_issues, no_nul, normalize_optional_text, trim_in_place, FieldIssue,
     },
@@ -9,7 +13,7 @@ use crate::{
 
 use super::{
     error::{SkuError, SkuResult},
-    types::{SkuSpecification, UpdateSku},
+    types::{NormalizedUpdateSku, SkuSpecification, UpdateSku},
 };
 
 #[derive(Validate)]
@@ -36,11 +40,28 @@ pub(super) fn normalize_stock_baseline(baseline: Option<i64>) -> Result<i64, Vec
     Ok(value)
 }
 
-pub(super) fn normalize_update(mut input: UpdateSku) -> SkuResult<UpdateSku> {
-    if input.name.is_none() && input.model.is_none() && input.stock_baseline.is_none() {
+pub(super) fn normalize_optional_price(
+    field: &'static str,
+    raw: Option<String>,
+) -> Result<Option<Decimal>, Vec<FieldIssue>> {
+    let Some(text) = normalize_optional_text(raw) else {
+        return Ok(None);
+    };
+    parse_positive_money(&text)
+        .map(Some)
+        .ok_or_else(|| vec![FieldIssue::new(field, POSITIVE_MONEY_RULE)])
+}
+
+pub(super) fn normalize_update(mut input: UpdateSku) -> SkuResult<NormalizedUpdateSku> {
+    if input.name.is_none()
+        && input.model.is_none()
+        && input.stock_baseline.is_none()
+        && input.retail_price.is_none()
+        && input.sale_price.is_none()
+    {
         return Err(SkuError::InvalidParameters(vec![FieldIssue::new(
             "请求体",
-            "须至少提供 name、model 或 stock_baseline 中的一项",
+            "须至少提供 name、model、stock_baseline、retail_price 或 sale_price 中的一项",
         )]));
     }
     if let Some(name) = &mut input.name {
@@ -55,7 +76,23 @@ pub(super) fn normalize_update(mut input: UpdateSku) -> SkuResult<UpdateSku> {
     if let Some(baseline) = input.stock_baseline {
         normalize_stock_baseline(Some(baseline)).map_err(SkuError::InvalidParameters)?;
     }
-    Ok(input)
+    let retail_price = input
+        .retail_price
+        .map(|value| normalize_optional_price("retail_price", value))
+        .transpose()
+        .map_err(SkuError::InvalidParameters)?;
+    let sale_price = input
+        .sale_price
+        .map(|value| normalize_optional_price("sale_price", value))
+        .transpose()
+        .map_err(SkuError::InvalidParameters)?;
+    Ok(NormalizedUpdateSku {
+        name: input.name,
+        model: input.model,
+        stock_baseline: input.stock_baseline,
+        retail_price,
+        sale_price,
+    })
 }
 
 fn validate(name: Option<&str>, model: Option<&str>) -> Result<(), Vec<FieldIssue>> {

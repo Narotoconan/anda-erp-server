@@ -16,7 +16,7 @@ use crate::{
 
 use super::{
     error::{SkuError, SkuResult},
-    types::{SkuSpecification, SkuStatus, UpdateSku},
+    types::{NormalizedUpdateSku, SkuSpecification, SkuStatus},
 };
 
 pub(super) struct Sku(Model);
@@ -97,12 +97,16 @@ pub(super) async fn insert(
     goods_id: Uuid,
     specification: SkuSpecification,
     stock_baseline: i64,
+    retail_price: Option<Decimal>,
+    sale_price: Option<Decimal>,
 ) -> SkuResult<String> {
     let row = ActiveModel {
         goods_id: Set(goods_id),
         name: Set(specification.name),
         model: Set(specification.model),
         stock_baseline: Set(stock_baseline),
+        retail_price: Set(retail_price),
+        sale_price: Set(sale_price),
         ..Default::default()
     }
     .insert(txn)
@@ -114,14 +118,25 @@ pub(super) async fn insert(
 pub(super) async fn update(
     txn: &DatabaseTransaction,
     Sku(current): Sku,
-    patch: UpdateSku,
+    patch: NormalizedUpdateSku,
 ) -> SkuResult<()> {
     let name = patch.name.filter(|name| *name != current.name);
     let model = patch.model.filter(|model| *model != current.model);
     let stock_baseline = patch
         .stock_baseline
         .filter(|baseline| *baseline != current.stock_baseline);
-    if name.is_none() && model.is_none() && stock_baseline.is_none() {
+    let retail_price = patch
+        .retail_price
+        .filter(|price| *price != current.retail_price);
+    let sale_price = patch
+        .sale_price
+        .filter(|price| *price != current.sale_price);
+    if name.is_none()
+        && model.is_none()
+        && stock_baseline.is_none()
+        && retail_price.is_none()
+        && sale_price.is_none()
+    {
         return Ok(());
     }
     let mut active = current.into_active_model();
@@ -133,6 +148,12 @@ pub(super) async fn update(
     }
     if let Some(stock_baseline) = stock_baseline {
         active.stock_baseline = Set(stock_baseline);
+    }
+    if let Some(retail_price) = retail_price {
+        active.retail_price = Set(retail_price);
+    }
+    if let Some(sale_price) = sale_price {
+        active.sale_price = Set(sale_price);
     }
     active.update(txn).await.map_err(write_error)?;
     Ok(())

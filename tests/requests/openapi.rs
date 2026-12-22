@@ -182,10 +182,10 @@ async fn documents_sku_routes_filters_and_creation_contract() {
         );
         let data = resolve_schema(&document, &response["properties"]["data"]);
         assert_eq!(data["type"], "array");
-        assert_eq!(
-            resolve_schema(&document, &data["items"])["properties"],
-            *properties
-        );
+        let archive_item = resolve_schema(&document, &data["items"]);
+        assert!(archive_item["properties"].get("sale_price").is_some());
+        assert!(properties.get("retail_price").is_some());
+        assert!(properties.get("sale_price").is_none());
     })
     .await;
 }
@@ -756,8 +756,44 @@ async fn documents_inventory_routes_and_stock_status_contract() {
             json!(["out_of_stock", "shortage", "low", "sufficient"])
         );
         let sku_props = &doc["components"]["schemas"]["SkuListItem"]["properties"];
-        for field in ["stock_baseline", "total_stock", "stock_status"] {
+        for field in [
+            "stock_baseline",
+            "retail_price",
+            "total_stock",
+            "stock_status",
+        ] {
             assert!(sku_props.get(field).is_some(), "SkuListItem 缺少 {field}");
+        }
+        assert!(
+            sku_props.get("sale_price").is_none(),
+            "SkuListItem 不得暴露内部 sale_price"
+        );
+        let goods_sku_props = &doc["components"]["schemas"]["GoodsListSkuItem"]["properties"];
+        assert!(goods_sku_props.get("retail_price").is_some());
+        assert!(
+            goods_sku_props.get("sale_price").is_none(),
+            "GoodsListSkuItem 不得暴露内部 sale_price"
+        );
+        for detail_schema in [
+            "GoodsSkuItem",
+            "SkuResponse",
+            "GoodsInventorySkuResponse",
+            "SkuInventoryResponse",
+        ] {
+            let schema = &doc["components"]["schemas"][detail_schema];
+            let has_prop = |name: &str| {
+                schema["properties"].get(name).is_some()
+                    || schema["allOf"].as_array().is_some_and(|parts| {
+                        parts.iter().any(|part| {
+                            resolve_schema(&doc, part)["properties"].get(name).is_some()
+                        })
+                    })
+            };
+            assert!(
+                has_prop("retail_price"),
+                "{detail_schema} 缺少 retail_price"
+            );
+            assert!(has_prop("sale_price"), "{detail_schema} 缺少 sale_price");
         }
         let goods_props = &doc["components"]["schemas"]["GoodsListItem"]["properties"];
         for field in ["track_production_month", "total_stock", "skus"] {

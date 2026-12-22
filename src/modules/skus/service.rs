@@ -18,7 +18,10 @@ use super::{
     get_by_code, queries,
     repository::{self, Sku},
     types::{CreateSku, SkuProfile, SkuSearch, SkuSpecification, SkuStatus, UpdateSku},
-    validation::{normalize_specification, normalize_stock_baseline, normalize_update},
+    validation::{
+        normalize_optional_price, normalize_specification, normalize_stock_baseline,
+        normalize_update,
+    },
 };
 
 pub async fn list(
@@ -60,6 +63,10 @@ pub async fn create(
                 .map_err(SkuError::InvalidParameters)?;
             let stock_baseline = normalize_stock_baseline(input.stock_baseline)
                 .map_err(SkuError::InvalidParameters)?;
+            let retail_price = normalize_optional_price("retail_price", input.retail_price)
+                .map_err(SkuError::InvalidParameters)?;
+            let sale_price = normalize_optional_price("sale_price", input.sale_price)
+                .map_err(SkuError::InvalidParameters)?;
             let goods = goods::reference::lock_live(txn, input.goods_id)
                 .await?
                 .ok_or(SkuError::GoodsNotFound)?;
@@ -71,8 +78,15 @@ pub async fn create(
             {
                 return Err(SkuError::GoodsAssignmentChanged);
             }
-            let code = repository::insert(txn, input.goods_id, input.specification, stock_baseline)
-                .await?;
+            let code = repository::insert(
+                txn,
+                input.goods_id,
+                input.specification,
+                stock_baseline,
+                retail_price,
+                sale_price,
+            )
+            .await?;
             get_by_code(txn, &code).await
         })
     })
@@ -86,7 +100,15 @@ pub(in crate::modules) async fn create_defaults_for_new_goods(
     defaults: Vec<SkuSpecification>,
 ) -> SkuResult<()> {
     for specification in defaults {
-        repository::insert(txn, goods_id, specification, DEFAULT_STOCK_BASELINE).await?;
+        repository::insert(
+            txn,
+            goods_id,
+            specification,
+            DEFAULT_STOCK_BASELINE,
+            None,
+            None,
+        )
+        .await?;
     }
     Ok(())
 }

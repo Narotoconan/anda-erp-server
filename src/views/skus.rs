@@ -7,6 +7,7 @@ use uuid::Uuid;
 use crate::modules::{
     goods::GoodsStatus,
     inventory::StockStatus,
+    money::format_money,
     skus::{
         CreateSku, SkuError, SkuGoods, SkuProfile, SkuSearch, SkuSpecification, SkuStatus,
         UpdateSku,
@@ -26,8 +27,16 @@ pub const CREATE_FIELDS: &[&str] = &[
     "name",
     "model",
     "stock_baseline",
+    "retail_price",
+    "sale_price",
 ];
-pub const UPDATE_FIELDS: &[&str] = &["name", "model", "stock_baseline"];
+pub const UPDATE_FIELDS: &[&str] = &[
+    "name",
+    "model",
+    "stock_baseline",
+    "retail_price",
+    "sale_price",
+];
 pub const FILTER_FIELDS: &[&str] = &[
     "goods_id",
     "status",
@@ -56,6 +65,12 @@ pub struct CreateSkuParams {
     #[serde(default, deserialize_with = "deserialize_present_value")]
     #[schema(value_type = i64, required = false, minimum = 1, example = 100)]
     pub stock_baseline: Option<i64>,
+    /// 对外展示的参考零售价（人民币十进制字符串，正数，最多三位小数）。省略、null 或空白按未定价保存。
+    #[schema(example = "45.000")]
+    pub retail_price: Option<String>,
+    /// 仅在详情展示的内部销售底价（人民币十进制字符串，正数，最多三位小数）。省略、null 或空白按未定价保存。
+    #[schema(example = "32.500")]
+    pub sale_price: Option<String>,
 }
 
 #[derive(Deserialize, ToSchema)]
@@ -74,6 +89,16 @@ pub struct UpdateSkuParams {
     #[serde(default, deserialize_with = "deserialize_present_value")]
     #[schema(value_type = i64, required = false, minimum = 1, example = 100)]
     pub stock_baseline: Option<i64>,
+    /// 省略时保留，传入 null 或空白时清空；有值时须为正数且最多三位小数。
+    #[serde(default, deserialize_with = "deserialize_present_value")]
+    #[schema(value_type = Option<String>, example = "45.000")]
+    #[allow(clippy::option_option)]
+    pub retail_price: Option<Option<String>>,
+    /// 省略时保留，传入 null 或空白时清空；有值时须为正数且最多三位小数。
+    #[serde(default, deserialize_with = "deserialize_present_value")]
+    #[schema(value_type = Option<String>, example = "32.500")]
+    #[allow(clippy::option_option)]
+    pub sale_price: Option<Option<String>>,
 }
 
 #[derive(Deserialize, ToSchema)]
@@ -131,6 +156,9 @@ pub struct SkuListItem {
     pub stat_unit: Option<String>,
     /// 计算库存状态的基准库存，默认 100。
     pub stock_baseline: i64,
+    /// 对外展示的参考零售价，保留三位小数；未定价时为 null。列表接口不返回内部销售底价。
+    #[schema(required = true, example = "45.000")]
+    pub retail_price: Option<String>,
     /// 当前剩余总库存。
     pub total_stock: i64,
     /// 按当前总库存与基准库存实时计算的库存状态。
@@ -138,10 +166,23 @@ pub struct SkuListItem {
     pub available_for_new_reference: bool,
 }
 
+/// 货物详情页下展示的规格型号条目，在列表字段基础上附带内部销售底价。
+#[derive(Serialize, ToSchema)]
+pub struct GoodsSkuItem {
+    #[serde(flatten)]
+    pub sku: SkuListItem,
+    /// 仅在详情展示的内部销售底价，保留三位小数；未定价时为 null。
+    #[schema(required = true, example = "32.500")]
+    pub sale_price: Option<String>,
+}
+
 #[derive(Serialize, ToSchema)]
 pub struct SkuResponse {
     #[serde(flatten)]
     pub sku: SkuListItem,
+    /// 仅在详情展示的内部销售底价，保留三位小数；未定价时为 null。
+    #[schema(required = true, example = "32.500")]
+    pub sale_price: Option<String>,
     /// 创建时间，格式为 YYYY-MM-DD HH:mm:ss（UTC）。
     pub created_at: String,
     /// 更新时间，格式为 YYYY-MM-DD HH:mm:ss（UTC）。
@@ -159,6 +200,8 @@ impl From<CreateSkuParams> for CreateSku {
                 model: input.model,
             },
             stock_baseline: input.stock_baseline,
+            retail_price: input.retail_price,
+            sale_price: input.sale_price,
         }
     }
 }
@@ -169,6 +212,8 @@ impl From<UpdateSkuParams> for UpdateSku {
             name: input.name,
             model: input.model,
             stock_baseline: input.stock_baseline,
+            retail_price: input.retail_price,
+            sale_price: input.sale_price,
         }
     }
 }
@@ -209,6 +254,7 @@ impl From<SkuProfile> for SkuListItem {
             status: sku.status,
             stat_unit: sku.stat_unit,
             stock_baseline: sku.stock_baseline,
+            retail_price: sku.retail_price.map(format_money),
             total_stock: sku.total_stock,
             stock_status: sku.stock_status,
             available_for_new_reference: sku.available_for_new_reference,
@@ -216,9 +262,19 @@ impl From<SkuProfile> for SkuListItem {
     }
 }
 
+impl From<SkuProfile> for GoodsSkuItem {
+    fn from(sku: SkuProfile) -> Self {
+        Self {
+            sale_price: sku.sale_price.map(format_money),
+            sku: sku.into(),
+        }
+    }
+}
+
 impl From<SkuProfile> for SkuResponse {
     fn from(sku: SkuProfile) -> Self {
         Self {
+            sale_price: sku.sale_price.map(format_money),
             created_at: format_date_time(sku.created_at),
             updated_at: format_date_time(sku.updated_at),
             sku: sku.into(),

@@ -46,7 +46,7 @@
 
 ## 4. 查询与选项
 
-- **列表字段。** 每项返回 `id`、`code`、`name`、`brand`、`goods_category`、`stat_unit`、`status`、`track_production_month`、`total_stock` 和 `skus`（每项含 `id`、`code`、`name`、`model`、`status`、`stock_baseline`、`total_stock`、`stock_status`）。详情返回 `id`、`code`、`name`、`brand`、`goods_category`、`stat_unit`、`status`、`track_production_month`、`remark`、`created_at` 和 `updated_at`。新增和编辑成功后返回详情结构。货物详情的库存按年分布与近三月/超一年统计由 `GET /api/goods/{id}/inventory` 提供。 [库存管理后端设计](inventory.md#5-接口契约)
+- **列表字段。** 每项返回 `id`、`code`、`name`、`brand`、`goods_category`、`stat_unit`、`status`、`track_production_month`、`total_stock` 和 `skus`（每项含 `id`、`code`、`name`、`model`、`status`、`stock_baseline`、`retail_price`、`total_stock`、`stock_status`；**不返回内部 `sale_price`**）。详情返回 `id`、`code`、`name`、`brand`、`goods_category`、`stat_unit`、`status`、`track_production_month`、`remark`、`created_at` 和 `updated_at`。新增和编辑成功后返回详情结构。货物详情的库存按年分布与近三月/超一年统计（含 `retail_price` 和 `sale_price`）由 `GET /api/goods/{id}/inventory` 提供。 [库存管理后端设计](inventory.md#5-接口契约)
 - **关联字段。** `brand`、`goods_category` 均包含 `id`、`code`、`name`、`status`。关联状态优先按软删除判断为 `deleted`，然后区分 `disabled`、`enabled`。详情用于回填原关联，新增及更换候选项复用品牌选项和类目选项树。
 - **分页。** 管理列表从 URL 读取 `page`、`page_size`。`page` 默认 1，`page_size` 默认 20、范围 1–100。按 `created_at DESC, id DESC`。结果含 `items`、`page`、`page_size`、`total`、`total_pages`、`has_next`、`has_prev`。无匹配或越界返回 `200` 和空 `items`，元数据沿用项目分页规则。
 - **选项。** `GET /api/goods/options` 一次返回全部启用且未删除的货物，每项为 `id`、`code`、`name`，按与列表相同的顺序排列。无结果返回 `[]`。下拉框可同时显示名称和编码。

@@ -1,4 +1,4 @@
-use sea_orm::entity::prelude::DateTimeWithTimeZone;
+use sea_orm::entity::prelude::{DateTimeWithTimeZone, Decimal};
 use serde::{Deserialize, Serialize};
 use utoipa::ToSchema;
 use uuid::Uuid;
@@ -29,6 +29,8 @@ pub struct CreateSku {
     pub expected_goods_category_id: Uuid,
     pub specification: SkuSpecification,
     pub stock_baseline: Option<i64>,
+    pub retail_price: Option<String>,
+    pub sale_price: Option<String>,
 }
 
 pub struct UpdateSku {
@@ -37,6 +39,23 @@ pub struct UpdateSku {
     #[allow(clippy::option_option)]
     pub model: Option<Option<String>>,
     pub stock_baseline: Option<i64>,
+    /// 外层为空表示保留，内层为空表示清空。
+    #[allow(clippy::option_option)]
+    pub retail_price: Option<Option<String>>,
+    /// 外层为空表示保留，内层为空表示清空。
+    #[allow(clippy::option_option)]
+    pub sale_price: Option<Option<String>>,
+}
+
+pub(super) struct NormalizedUpdateSku {
+    pub name: Option<String>,
+    #[allow(clippy::option_option)]
+    pub model: Option<Option<String>>,
+    pub stock_baseline: Option<i64>,
+    #[allow(clippy::option_option)]
+    pub retail_price: Option<Option<Decimal>>,
+    #[allow(clippy::option_option)]
+    pub sale_price: Option<Option<Decimal>>,
 }
 
 pub struct SkuSearch {
@@ -65,6 +84,8 @@ pub struct SkuProfile {
     pub status: SkuStatus,
     pub stat_unit: Option<String>,
     pub stock_baseline: i64,
+    pub retail_price: Option<Decimal>,
+    pub sale_price: Option<Decimal>,
     pub total_stock: i64,
     pub stock_status: StockStatus,
     pub available_for_new_reference: bool,

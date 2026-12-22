@@ -4,29 +4,18 @@ use uuid::Uuid;
 use validator::Validate;
 
 use super::{error::Result, Draft, PricedLine, PurchaseError as Error};
-use crate::shared::validation::{normalize_optional_text, trim_in_place, FieldIssue};
+use crate::{
+    modules::money::{format_money, parse_positive_money, POSITIVE_MONEY_RULE},
+    shared::validation::{normalize_optional_text, trim_in_place, FieldIssue},
+};
 
 pub(super) const fn invalid(field: &'static str, rule: &'static str) -> Error {
     Error::Invalid(FieldIssue::new(field, rule))
 }
 
-fn money(raw: &str) -> Option<Decimal> {
-    let digits = |s: &str| !s.is_empty() && s.bytes().all(|b| b.is_ascii_digit());
-    let (whole, fraction) = raw.split_once('.').unwrap_or((raw, "000"));
-    if !digits(whole)
-        || !digits(fraction)
-        || fraction.len() > 3
-        || whole.trim_start_matches('0').len() > 17
-    {
-        return None;
-    }
-    Decimal::from_str_exact(raw)
-        .ok()
-        .filter(|n| *n > Decimal::ZERO)
-}
-
 pub(super) fn parse_money(s: &str) -> Result<Decimal> {
-    money(s).ok_or_else(|| sea_orm::DbErr::Custom("invalid persisted amount".into()).into())
+    parse_positive_money(s)
+        .ok_or_else(|| sea_orm::DbErr::Custom("invalid persisted amount".into()).into())
 }
 
 pub(super) fn normalize(draft: &mut Draft, creating: bool) -> Result<Vec<PricedLine>> {
@@ -66,10 +55,10 @@ pub(super) fn normalize(draft: &mut Draft, creating: bool) -> Result<Vec<PricedL
             .unit_price
             .as_deref()
             .map(|s| {
-                money(s).ok_or_else(|| problem("unit_price", "须为正数，最多 17 位整数和 3 位小数"))
+                parse_positive_money(s).ok_or_else(|| problem("unit_price", POSITIVE_MONEY_RULE))
             })
             .transpose()?;
-        line.unit_price = price.map(|n| format!("{n:.3}"));
+        line.unit_price = price.map(format_money);
         let amount = if let (Some(q), Some(p)) = (line.quantity, price) {
             let overflow = || problem("unit_price", "金额超出范围");
             let amount = p.checked_mul(Decimal::from(q)).ok_or_else(overflow)?;

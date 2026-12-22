@@ -2,7 +2,7 @@
 
 use std::{fmt, time::SystemTime};
 
-use sea_orm::prelude::{Date, DateTimeUtc, DateTimeWithTimeZone};
+use sea_orm::prelude::{Date, DateTimeUtc, DateTimeWithTimeZone, Decimal};
 use serde::{Deserialize, Serialize};
 use utoipa::ToSchema;
 use uuid::Uuid;
@@ -256,6 +256,7 @@ pub struct SkuStockSummary {
     pub model: Option<String>,
     pub status: SkuStatus,
     pub stock_baseline: i64,
+    pub retail_price: Option<Decimal>,
     pub total_stock: i64,
     pub stock_status: StockStatus,
 }
@@ -292,6 +293,8 @@ pub struct GoodsInventorySku {
     pub model: Option<String>,
     pub status: SkuStatus,
     pub stock_baseline: i64,
+    pub retail_price: Option<Decimal>,
+    pub sale_price: Option<Decimal>,
     pub total_stock: i64,
     pub stock_status: StockStatus,
     pub recent_3m_stock: Option<i64>,
@@ -327,6 +330,8 @@ pub struct SkuInventory {
     pub stat_unit: Option<String>,
     pub track_production_month: bool,
     pub stock_baseline: i64,
+    pub retail_price: Option<Decimal>,
+    pub sale_price: Option<Decimal>,
     pub total_stock: i64,
     pub stock_status: StockStatus,
     pub months: Vec<SkuInventoryMonth>,

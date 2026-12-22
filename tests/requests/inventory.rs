@@ -609,3 +609,105 @@ async fn supports_goods_list_detail_age_buckets_dropdown_and_protections() {
     })
     .await;
 }
+
+#[tokio::test]
+#[serial]
+async fn separates_public_retail_price_from_detail_only_sale_price() {
+    request::<App, _, _>(|server, ctx| async move {
+        let admin = token(&server, &ctx, "price-admin", "admin").await;
+        let user = token(&server, &ctx, "price-user", "user").await;
+        let branch = root(&server, &admin, "安防器材").await;
+        let node = leaf(&server, &admin, &branch, "应急灯").await;
+        let b = brand(&server, &admin, "敏华").await;
+        let goods = create(
+            &server,
+            &admin,
+            GOODS,
+            &json!({"brand_id": id(&b), "goods_category_id": id(&node)}),
+        )
+        .await;
+
+        // 校验非法价格：0、负数、超过三位小数均被拒绝
+        for invalid_price in ["0", "-10", "12.3456"] {
+            let mut bad = sku_payload(&goods, "非法价", None, None);
+            bad["retail_price"] = json!(invalid_price);
+            assert_api_error!(
+                server
+                    .post(SKUS)
+                    .authorization_bearer(&admin)
+                    .json(&bad)
+                    .await,
+                400,
+                40002
+            );
+        }
+
+        // 创建时同时填零售价与内部销售底价（允许仅填其一，或任意正数）
+        let mut payload = sku_payload(&goods, "双头应急灯", Some("MH-200"), None);
+        payload["retail_price"] = json!("45.5");
+        payload["sale_price"] = json!("32.125");
+        let sku = create(&server, &admin, SKUS, &payload).await;
+        assert_eq!(sku["retail_price"], "45.500");
+        assert_eq!(sku["sale_price"], "32.125");
+        let code = sku["code"].as_str().unwrap();
+
+        // 1. 公开列表（货物列表 + 跨档案 SKU 列表）：返回 retail_price，不返回 sale_price
+        let goods_search = server
+            .post(GOODS_SEARCH)
+            .authorization_bearer(&user)
+            .json(&json!({}))
+            .await;
+        goods_search.assert_status_ok();
+        let listed_sku = &goods_search.json::<Value>()["data"]["items"][0]["skus"][0];
+        assert_eq!(listed_sku["retail_price"], "45.500");
+        assert!(listed_sku.get("sale_price").is_none());
+
+        let skus_page = get(&server, &user, SKUS).await;
+        assert_eq!(skus_page["items"][0]["retail_price"], "45.500");
+        assert!(skus_page["items"][0].get("sale_price").is_none());
+
+        // 2. 详情与内部接口：同时返回 retail_price 与 sale_price
+        let goods_skus = get(&server, &user, &format!("/api/goods/{}/skus", id(&goods))).await;
+        assert_eq!(goods_skus[0]["retail_price"], "45.500");
+        assert_eq!(goods_skus[0]["sale_price"], "32.125");
+
+        let goods_inv = get(
+            &server,
+            &user,
+            &format!("/api/goods/{}/inventory", id(&goods)),
+        )
+        .await;
+        assert_eq!(goods_inv["skus"][0]["retail_price"], "45.500");
+        assert_eq!(goods_inv["skus"][0]["sale_price"], "32.125");
+
+        let sku_detail = get(&server, &user, &uri(SKUS, &sku)).await;
+        assert_eq!(sku_detail["retail_price"], "45.500");
+        assert_eq!(sku_detail["sale_price"], "32.125");
+
+        let sku_inv = get(&server, &user, &format!("/api/inventory/skus/{code}")).await;
+        assert_eq!(sku_inv["retail_price"], "45.500");
+        assert_eq!(sku_inv["sale_price"], "32.125");
+
+        // 3. 局部编辑：仅清空 sale_price 保留 retail_price；再更新两者
+        let cleared = server
+            .patch(&uri(SKUS, &sku))
+            .authorization_bearer(&admin)
+            .json(&json!({"sale_price": null}))
+            .await;
+        cleared.assert_status_ok();
+        let cleared_data = cleared.json::<Value>()["data"].take();
+        assert_eq!(cleared_data["retail_price"], "45.500");
+        assert_eq!(cleared_data["sale_price"], Value::Null);
+
+        let updated = server
+            .patch(&uri(SKUS, &sku))
+            .authorization_bearer(&admin)
+            .json(&json!({"retail_price": " ", "sale_price": "38"}))
+            .await;
+        updated.assert_status_ok();
+        let updated_data = updated.json::<Value>()["data"].take();
+        assert_eq!(updated_data["retail_price"], Value::Null);
+        assert_eq!(updated_data["sale_price"], "38.000");
+    })
+    .await;
+}

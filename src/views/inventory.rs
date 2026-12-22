@@ -13,6 +13,7 @@ use crate::modules::{
         ManualMovementType, MovementType, PostMovements, SkuInventory, SkuInventoryMonth,
         StockStatus,
     },
+    money::format_money,
     skus::SkuStatus,
 };
 
@@ -156,6 +157,12 @@ pub struct GoodsInventorySkuResponse {
     pub status: SkuStatus,
     /// 计算库存状态的基准库存。
     pub stock_baseline: i64,
+    /// 对外参考零售价，保留三位小数；未定价时为 null。
+    #[schema(required = true, example = "45.000")]
+    pub retail_price: Option<String>,
+    /// 内部销售底价，保留三位小数；未定价时为 null。
+    #[schema(required = true, example = "32.500")]
+    pub sale_price: Option<String>,
     /// 该规格型号全量总库存（不受 `year` 筛选影响）。
     pub total_stock: i64,
     pub stock_status: StockStatus,
@@ -208,6 +215,12 @@ pub struct SkuInventoryResponse {
     /// 所属货物是否启用生产年月库存管理。
     pub track_production_month: bool,
     pub stock_baseline: i64,
+    /// 对外参考零售价，保留三位小数；未定价时为 null。
+    #[schema(required = true, example = "45.000")]
+    pub retail_price: Option<String>,
+    /// 内部销售底价，保留三位小数；未定价时为 null。
+    #[schema(required = true, example = "32.500")]
+    pub sale_price: Option<String>,
     /// 当前剩余总库存。
     pub total_stock: i64,
     pub stock_status: StockStatus,
@@ -278,6 +291,8 @@ impl From<GoodsInventorySku> for GoodsInventorySkuResponse {
             model: sku.model,
             status: sku.status,
             stock_baseline: sku.stock_baseline,
+            retail_price: sku.retail_price.map(format_money),
+            sale_price: sku.sale_price.map(format_money),
             total_stock: sku.total_stock,
             stock_status: sku.stock_status,
             recent_3m_stock: sku.recent_3m_stock,
@@ -321,6 +336,8 @@ impl From<SkuInventory> for SkuInventoryResponse {
             stat_unit: data.stat_unit,
             track_production_month: data.track_production_month,
             stock_baseline: data.stock_baseline,
+            retail_price: data.retail_price.map(format_money),
+            sale_price: data.sale_price.map(format_money),
             total_stock: data.total_stock,
             stock_status: data.stock_status,
             months: data.months,

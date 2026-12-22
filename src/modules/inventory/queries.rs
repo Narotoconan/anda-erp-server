@@ -5,7 +5,7 @@
 use std::collections::{BTreeMap, HashMap};
 
 use sea_orm::{
-    prelude::{Date, DateTimeWithTimeZone},
+    prelude::{Date, DateTimeWithTimeZone, Decimal},
     ConnectionTrait, DbBackend, DbErr, FromQueryResult, Statement, Value,
 };
 use uuid::Uuid;
@@ -40,6 +40,7 @@ struct GoodsSkuSummaryRow {
     model: Option<String>,
     status: String,
     stock_baseline: i64,
+    retail_price: Option<Decimal>,
     total_stock: i64,
 }
 
@@ -60,6 +61,8 @@ struct SkuHeaderRow {
     model: Option<String>,
     status: String,
     stock_baseline: i64,
+    retail_price: Option<Decimal>,
+    sale_price: Option<Decimal>,
 }
 
 #[derive(FromQueryResult)]
@@ -77,6 +80,8 @@ struct SkuDetailRow {
     model: Option<String>,
     sku_status: String,
     stock_baseline: i64,
+    retail_price: Option<Decimal>,
+    sale_price: Option<Decimal>,
     goods_id: Uuid,
     goods_code: String,
     goods_name: String,
@@ -160,6 +165,7 @@ pub async fn summarize_goods_skus(
              s.model,
              s.status::text AS status,
              s.stock_baseline,
+             s.retail_price,
              COALESCE(b.total_stock, 0)::bigint AS total_stock
          FROM skus AS s
          LEFT JOIN (
@@ -188,6 +194,7 @@ pub async fn summarize_goods_skus(
                 model: row.model,
                 status,
                 stock_baseline: row.stock_baseline,
+                retail_price: row.retail_price,
                 total_stock: row.total_stock,
                 stock_status,
             });
@@ -221,7 +228,7 @@ pub(super) async fn goods_inventory(
 
     let skus = SkuHeaderRow::find_by_statement(Statement::from_sql_and_values(
         DbBackend::Postgres,
-        "SELECT id, code, name, model, status::text AS status, stock_baseline
+        "SELECT id, code, name, model, status::text AS status, stock_baseline, retail_price, sale_price
          FROM skus
          WHERE goods_id = $1 AND deleted_at IS NULL
          ORDER BY created_at DESC, id DESC",
@@ -345,6 +352,8 @@ fn build_goods_inventory_sku(
         model: sku.model,
         status: parse_sku_status(&sku.status)?,
         stock_baseline: sku.stock_baseline,
+        retail_price: sku.retail_price,
+        sale_price: sku.sale_price,
         total_stock,
         stock_status,
         recent_3m_stock: track_production_month.then_some(recent_3m),
@@ -368,6 +377,8 @@ pub(super) async fn sku_inventory(
              s.model,
              s.status::text AS sku_status,
              s.stock_baseline,
+             s.retail_price,
+             s.sale_price,
              g.id AS goods_id,
              g.code AS goods_code,
              (br.name || ' · ' || gc.name) AS goods_name,
@@ -427,6 +438,8 @@ pub(super) async fn sku_inventory(
         stat_unit: sku.stat_unit,
         track_production_month: sku.track_production_month,
         stock_baseline: sku.stock_baseline,
+        retail_price: sku.retail_price,
+        sale_price: sku.sale_price,
         total_stock,
         stock_status,
         months,

@@ -7,6 +7,7 @@ pub mod customers;
 pub mod goods;
 pub mod goods_categories;
 pub mod inventory;
+pub mod money;
 pub mod skus;
 pub mod suppliers;
 pub mod users;

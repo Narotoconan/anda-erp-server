@@ -20,6 +20,10 @@ pub struct Model {
     pub updated_at: DateTimeWithTimeZone,
     pub deleted_at: Option<DateTimeWithTimeZone>,
     pub stock_baseline: i64,
+    #[sea_orm(column_type = "Decimal(Some((20, 3)))", nullable)]
+    pub retail_price: Option<Decimal>,
+    #[sea_orm(column_type = "Decimal(Some((20, 3)))", nullable)]
+    pub sale_price: Option<Decimal>,
 }
 
 #[derive(Copy, Clone, Debug, EnumIter, DeriveRelation)]
